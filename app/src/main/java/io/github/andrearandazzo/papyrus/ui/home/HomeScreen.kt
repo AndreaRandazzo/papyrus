@@ -1,5 +1,6 @@
 package io.github.andrearandazzo.papyrus.ui.home
 
+import android.content.ActivityNotFoundException
 import android.content.res.Resources
 import android.net.Uri
 import android.text.format.Formatter
@@ -21,6 +22,7 @@ import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.isImeVisible
 import androidx.compose.foundation.layout.padding
@@ -81,6 +83,7 @@ import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.SpanStyle
@@ -94,6 +97,8 @@ import androidx.compose.ui.unit.sp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import io.github.andrearandazzo.papyrus.R
+import io.github.andrearandazzo.papyrus.bulk.ImportSession
+import io.github.andrearandazzo.papyrus.bulk.ImportStep
 import io.github.andrearandazzo.papyrus.data.Category
 import io.github.andrearandazzo.papyrus.data.CategoryTree
 import io.github.andrearandazzo.papyrus.data.Document
@@ -106,6 +111,7 @@ import io.github.andrearandazzo.papyrus.data.SortOrder
 import io.github.andrearandazzo.papyrus.text.ReadingProgress
 import io.github.andrearandazzo.papyrus.ui.DocumentIntents
 import io.github.andrearandazzo.papyrus.ui.DocumentTile
+import io.github.andrearandazzo.papyrus.ui.bulk.REVIEW_FROM_FILES
 import io.github.andrearandazzo.papyrus.ui.components.PaperIllustration
 import io.github.andrearandazzo.papyrus.ui.components.PrivacyNote
 import io.github.andrearandazzo.papyrus.ui.components.SectionLabel
@@ -140,6 +146,8 @@ fun HomeScreen(
     onOpenSettings: () -> Unit,
     /** Opens the scanner; new scans go into the given category. */
     onScan: (categoryId: Long?) -> Unit,
+    /** Opens the import of a folder or of many files, already started. */
+    onOpenImport: () -> Unit,
     viewModel: HomeViewModel = viewModel(factory = HomeViewModel.Factory),
 ) {
     val state by viewModel.state.collectAsStateWithLifecycle()
@@ -159,7 +167,32 @@ fun HomeScreen(
 
     // The system picker needs no storage permission: the user chooses exactly what we can read.
     val picker = rememberLauncherForActivityResult(ActivityResultContracts.OpenMultipleDocuments()) { uris ->
-        viewModel.import(uris)
+        if (uris.size >= REVIEW_FROM_FILES && !viewModel.bulkImport.isBusy) {
+            viewModel.bulkImport.startFiles(uris, viewModel.targetCategoryId, shared = false)
+            onOpenImport()
+        } else {
+            viewModel.import(uris)
+        }
+    }
+    val folderPicker = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocumentTree()) { folder ->
+        if (folder != null) {
+            viewModel.bulkImport.startFolder(folder)
+            onOpenImport()
+        }
+    }
+    val importRuns by viewModel.bulkImport.finishedRuns.collectAsStateWithLifecycle()
+    val importSession by viewModel.bulkImport.session.collectAsStateWithLifecycle()
+    val importFolder = {
+        // One import at a time: while one is running, this shows it.
+        if (viewModel.bulkImport.isBusy) {
+            onOpenImport()
+        } else {
+            try {
+                folderPicker.launch(null)
+            } catch (e: ActivityNotFoundException) {
+                scope.launch { snackbarHostState.showSnackbar(noAppMessage) }
+            }
+        }
     }
     val pickFiles = { picker.launch(DocumentIntents.IMPORTABLE_TYPES) }
     // "+" offers both ways of adding: scanning paper or picking files.
@@ -241,6 +274,7 @@ fun HomeScreen(
     ) { padding ->
         Column(Modifier.fillMaxSize().padding(padding)) {
             if (importing) LinearProgressIndicator(Modifier.fillMaxWidth())
+            BulkImportBar(importSession, onClick = onOpenImport)
             if (state.libraryEmpty) {
                 FirstLaunch(onAdd = addDocuments, onRestore = onOpenBackup, busy = importing)
                 return@Column
@@ -265,11 +299,11 @@ fun HomeScreen(
                     }
                     if (subfolders.isEmpty()) {
                         toolbar()
-                        Documents(state, grid = false, actions, emptyCategory = openFolder.documentCount == 0)
+                        Documents(state, importRuns, grid = false, actions, emptyCategory = openFolder.documentCount == 0)
                     } else {
                         // Each folder starts from the top.
                         key(openFolder.filterId) {
-                            Documents(state, grid = false, actions, emptyCategory = false) {
+                            Documents(state, importRuns, grid = false, actions, emptyCategory = false) {
                                 SubfolderTiles(subfolders, state.tree, onOpen = viewModel::openFolder)
                                 if (state.documents.isNotEmpty()) {
                                     SectionRow(
@@ -301,7 +335,7 @@ fun HomeScreen(
                     )
                     // Only a category is selected: suggest adding documents to it.
                     val emptyCategory = state.filter.categoryId != null && !state.filter.copy(categoryId = null).isFiltering
-                    Documents(state, grid = viewModel.view == LibraryView.GRID, actions, emptyCategory)
+                    Documents(state, importRuns, grid = viewModel.view == LibraryView.GRID, actions, emptyCategory)
                 }
             }
         }
@@ -311,6 +345,7 @@ fun HomeScreen(
         AddDocumentSheet(
             onScan = { showAddMenu = false; onScan(viewModel.targetCategoryId) },
             onPickFiles = { showAddMenu = false; pickFiles() },
+            onPickFolder = { showAddMenu = false; importFolder() },
             onDismiss = { showAddMenu = false },
         )
     }
@@ -371,6 +406,40 @@ private fun MenuItem(icon: Int, text: String, enabled: Boolean = true, onClick: 
         onClick = onClick,
         modifier = Modifier.width(240.dp),
     )
+}
+
+/** The import of a folder or many files, while it's running or once it's done; tapping it shows it. */
+@Composable
+private fun BulkImportBar(session: ImportSession?, onClick: () -> Unit) {
+    val step = session?.step
+    if (session?.shared != false || (step !is ImportStep.Running && step != ImportStep.Finished)) return
+    Row(
+        verticalAlignment = Alignment.CenterVertically,
+        modifier = Modifier
+            .fillMaxWidth()
+            .clickable(role = Role.Button, onClick = onClick)
+            .heightIn(min = 48.dp)
+            .padding(horizontal = 20.dp, vertical = 8.dp),
+    ) {
+        Column(verticalArrangement = Arrangement.spacedBy(6.dp), modifier = Modifier.weight(1f)) {
+            if (step is ImportStep.Running) {
+                Text(stringResource(R.string.import_bar_running, step.done, step.total), style = MaterialTheme.typography.bodySmall)
+                LinearProgressIndicator(
+                    progress = { if (step.total == 0) 0f else step.done.toFloat() / step.total },
+                    modifier = Modifier.fillMaxWidth(),
+                )
+            } else {
+                val count = session.outcome.imported.size
+                Text(
+                    pluralStringResource(R.plurals.import_bar_done, count, count),
+                    style = MaterialTheme.typography.bodyMedium,
+                    fontWeight = FontWeight.Bold,
+                )
+            }
+        }
+        Spacer(Modifier.width(12.dp))
+        SymbolIcon(R.drawable.ic_chevron_right, contentDescription = null, modifier = Modifier.size(20.dp))
+    }
 }
 
 /** "Reading texts: 12 of 40" with a thin bar, while documents are read in the background. */
@@ -509,6 +578,7 @@ private fun CategoryChip(label: String, icon: Int?, selected: Boolean, onClick: 
 @Composable
 private fun Documents(
     state: HomeState,
+    importRuns: Int,
     grid: Boolean,
     actions: DocumentActions,
     emptyCategory: Boolean,
@@ -521,8 +591,8 @@ private fun Documents(
             val categoryNames = remember(state.tree, state.filter.includeBelow) {
                 if (state.filter.includeBelow) state.tree.pathNames() else emptyMap()
             }
-            // A new sort order starts again from the top instead of following the visible item.
-            key(state.filter.sort) {
+            // A new sort order, or a big import, starts again from the top instead of following the visible item.
+            key(state.filter.sort, importRuns) {
                 if (grid) {
                     DocumentGrid(state.documents, categoryNames, state.snippets, state.filter.query, state.attachmentCounts, actions)
                 } else {
@@ -798,11 +868,12 @@ private fun DocumentMenu(document: Document, actions: DocumentActions) {
 /** "+" menu: scan a paper document with the camera, or pick existing files. */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-private fun AddDocumentSheet(onScan: () -> Unit, onPickFiles: () -> Unit, onDismiss: () -> Unit) {
+private fun AddDocumentSheet(onScan: () -> Unit, onPickFiles: () -> Unit, onPickFolder: () -> Unit, onDismiss: () -> Unit) {
     ModalBottomSheet(onDismissRequest = onDismiss, containerColor = MaterialTheme.colorScheme.surface) {
         Column(Modifier.padding(start = 16.dp, end = 16.dp, bottom = 24.dp)) {
             AddOption(R.drawable.ic_duo_camera, stringResource(R.string.add_scan), stringResource(R.string.add_scan_body), onScan)
             AddOption(R.drawable.ic_file_plus, stringResource(R.string.add_files), stringResource(R.string.add_files_body), onPickFiles)
+            AddOption(R.drawable.ic_duo_folder, stringResource(R.string.import_folder), stringResource(R.string.import_folder_body), onPickFolder)
         }
     }
 }

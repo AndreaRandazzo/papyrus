@@ -463,4 +463,155 @@
     <string name="starter_car">Auto</string>
     <string name="starter_work">Lavoro</string>
     <string name="starter_finance">Finanze</string>
+
+    <!-- Importing a folder or many files -->
+    <string name="import_folder">Importa una cartella</string>
+    <string name="import_folder_body">Con le sue sottocartelle. In Download scegli una cartella al suo interno: Android non permette Download stessa.</string>
+    <string name="import_reading_folder">Lettura della cartella</string>
+    <string name="import_reading_files">Lettura dei file</string>
+    <string name="import_found">Trovati %1$s in %2$s…</string>
+    <string name="import_checking">Ricerca dei doppioni: %1$d di %2$d</string>
+    <string name="import_only_reading">Papyrus sta solo leggendo. Non ha ancora copiato nulla.</string>
+    <string name="import_empty_title">Questa cartella è vuota</string>
+    <string name="import_empty_body">Non ci sono file in questa cartella né nelle sue sottocartelle.</string>
+    <string name="import_unreadable_title">Impossibile leggere questa cartella</string>
+    <string name="import_unreadable_body">Forse è stata spostata, oppure l’app a cui appartiene non risponde.</string>
+    <string name="import_choose_another">Scegli un’altra cartella</string>
+    <string name="import_folders_title">Da cartelle a categorie</string>
+    <string name="import_step_folders">Passo 1 di 2 · Cartelle</string>
+    <string name="import_folders_headline">Scegli dove vanno i file</string>
+    <string name="import_folders_body">Tocca una cartella per cambiarne la categoria. Non è stato ancora copiato nulla.</string>
+    <string name="import_include_root">Crea una categoria anche per “%1$s”</string>
+    <string name="import_new">Nuova</string>
+    <string name="import_existing">Già in Papyrus</string>
+    <string name="import_skipped">Saltata</string>
+    <string name="import_continue">Continua</string>
+    <string name="import_change_category">Cambia categoria</string>
+    <string name="import_change_category_body">Per i file in “%1$s”. Le sue sottocartelle finiscono lì dentro.</string>
+    <string name="import_rename_new">Rinomina la nuova categoria</string>
+    <string name="import_into_parent">Metti i file in “%1$s”</string>
+    <string name="import_use_folder_name">Usa il nome della cartella</string>
+    <string name="import_skip_folder">Salta questa cartella</string>
+    <string name="import_review_title">Controlla i file</string>
+    <string name="import_step_review">Passo 2 di 2 · File</string>
+    <string name="import_loose_review">Prima di importare</string>
+    <string name="import_review_headline">Controlla prima di copiare</string>
+    <string name="import_review_body">Tocca un file per cambiarne titolo o categoria. Tieni premuto per selezionarne più di uno.</string>
+    <string name="import_filter_duplicates">Doppioni</string>
+    <string name="import_filter_unsupported">Non supportati</string>
+    <string name="import_duplicates_note">I doppioni restano fuori. Spunta un file per importarlo comunque.</string>
+    <string name="import_unsupported_note">Papyrus importa PDF, file Word e foto. Questi file restano dove sono.</string>
+    <string name="import_unsupported">Non supportato</string>
+    <string name="import_already_there">Già in Papyrus: %1$s</string>
+    <string name="import_same_as">Uguale a %1$s</string>
+    <string name="import_accept">Accetta</string>
+    <string name="import_accept_all">Accetta tutti</string>
+    <string name="import_select">Seleziona</string>
+    <string name="import_select_all">Tutti</string>
+    <string name="import_exclude">Escludi</string>
+    <string name="import_include">Includi</string>
+    <string name="import_include_file">Importa %1$s</string>
+    <string name="import_search">Cerca tra i file</string>
+    <string name="import_no_files_here">Nessun file qui.</string>
+    <string name="import_originals_stay">Papyrus fa delle copie: gli originali restano al loro posto</string>
+    <string name="import_no_space_title">Spazio insufficiente</string>
+    <string name="import_no_space_body">A Papyrus serve spazio per le copie. Non è stato copiato nulla.</string>
+    <string name="import_space_needed">Spazio necessario</string>
+    <string name="import_space_available">Disponibile</string>
+    <string name="import_free_up">Libera %1$s, oppure torna indietro e scegli meno file.</string>
+    <string name="import_review_selection">Rivedi i file</string>
+    <string name="import_running_title">Importazione</string>
+    <string name="import_running_headline">Copia dei documenti</string>
+    <string name="import_originals_safe">Gli originali non sono stati toccati.</string>
+    <string name="import_progress">%1$d di %2$d</string>
+    <string name="import_percent">%1$d%%</string>
+    <string name="import_can_leave">Puoi uscire da questa schermata, ma non chiudere Papyrus. Se si interrompe, importa di nuovo la cartella: quello che c’è già viene saltato.</string>
+    <string name="import_stay">Tieni aperta questa schermata fino alla fine.</string>
+    <string name="import_back_to_library">Torna alla Libreria</string>
+    <string name="import_cancel">Annulla importazione</string>
+    <string name="import_cancelling">Finisco questo file…</string>
+    <string name="import_cancelled">Importazione annullata</string>
+    <string name="import_cancelled_body">Puoi tenere le copie già fatte o annullare tutto. In ogni caso gli originali restano dove sono.</string>
+    <string name="import_keep">Tienili</string>
+    <string name="import_undo">Annulla tutto</string>
+    <string name="import_undo_title">Annullare questa importazione?</string>
+    <string name="import_undoing">Rimozione delle copie…</string>
+    <string name="import_undone">Importazione annullata</string>
+    <string name="import_summary_title">Riepilogo</string>
+    <string name="import_complete">Importazione completata</string>
+    <string name="import_nothing_added">Non è stato aggiunto nulla</string>
+    <string name="import_deleting_originals">Eliminazione degli originali…</string>
+    <string name="import_row_imported">Importati</string>
+    <string name="import_row_duplicates">Doppioni saltati</string>
+    <string name="import_row_unsupported">Non supportati</string>
+    <string name="import_row_left_out">Esclusi da te</string>
+    <string name="import_row_failed">Non riusciti</string>
+    <string name="import_to_retry">File da riprovare</string>
+    <string name="import_retry">Riprova</string>
+    <string name="import_retry_all">Riprova tutti</string>
+    <string name="import_failed_gone">L’originale non è più disponibile.</string>
+    <string name="import_failed_space">Lo spazio è finito.</string>
+    <string name="import_failed_unreadable">Impossibile leggere il file.</string>
+    <string name="import_go_to_library">Vai alla Libreria</string>
+    <string name="import_done_button">Fine</string>
+    <string name="import_leave_title">Uscire dall’importazione?</string>
+    <string name="import_leave_body">Non è stato copiato nulla. Le scelte fatte qui andranno perse.</string>
+    <string name="import_leave">Esci</string>
+    <string name="import_keep_going">Resta</string>
+    <string name="import_bar_running">Importazione: %1$d di %2$d</string>
+    <plurals name="import_files">
+        <item quantity="one">%d file</item>
+        <item quantity="many">%d file</item>
+        <item quantity="other">%d file</item>
+    </plurals>
+    <plurals name="import_folders">
+        <item quantity="one">%d cartella</item>
+        <item quantity="many">%d cartelle</item>
+        <item quantity="other">%d cartelle</item>
+    </plurals>
+    <plurals name="import_new_categories">
+        <item quantity="one">%d nuova categoria</item>
+        <item quantity="many">%d nuove categorie</item>
+        <item quantity="other">%d nuove categorie</item>
+    </plurals>
+    <plurals name="import_root_files">
+        <item quantity="one">%1$d file fuori dalle sottocartelle → %2$s</item>
+        <item quantity="many">%1$d file fuori dalle sottocartelle → %2$s</item>
+        <item quantity="other">%1$d file fuori dalle sottocartelle → %2$s</item>
+    </plurals>
+    <plurals name="import_unreadable_folders">
+        <item quantity="one">%d cartella non è stata letta.</item>
+        <item quantity="many">%d cartelle non sono state lette.</item>
+        <item quantity="other">%d cartelle non sono state lette.</item>
+    </plurals>
+    <plurals name="import_suggestions">
+        <item quantity="one">%d suggerimento</item>
+        <item quantity="many">%d suggerimenti</item>
+        <item quantity="other">%d suggerimenti</item>
+    </plurals>
+    <plurals name="import_selected">
+        <item quantity="one">%d selezionato</item>
+        <item quantity="many">%d selezionati</item>
+        <item quantity="other">%d selezionati</item>
+    </plurals>
+    <plurals name="import_start">
+        <item quantity="one">Importa %d file</item>
+        <item quantity="many">Importa %d file</item>
+        <item quantity="other">Importa %d file</item>
+    </plurals>
+    <plurals name="import_imported">
+        <item quantity="one">%d importato</item>
+        <item quantity="many">%d importati</item>
+        <item quantity="other">%d importati</item>
+    </plurals>
+    <plurals name="import_undo_body">
+        <item quantity="one">Il documento aggiunto viene tolto da Papyrus, insieme alle nuove categorie rimaste vuote. L’originale resta dov’è.</item>
+        <item quantity="many">I %d documenti aggiunti vengono tolti da Papyrus, insieme alle nuove categorie rimaste vuote. Gli originali restano dove sono.</item>
+        <item quantity="other">I %d documenti aggiunti vengono tolti da Papyrus, insieme alle nuove categorie rimaste vuote. Gli originali restano dove sono.</item>
+    </plurals>
+    <plurals name="import_bar_done">
+        <item quantity="one">Importazione finita: %d documento aggiunto</item>
+        <item quantity="many">Importazione finita: %d documenti aggiunti</item>
+        <item quantity="other">Importazione finita: %d documenti aggiunti</item>
+    </plurals>
 </resources>

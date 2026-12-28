@@ -24,6 +24,7 @@ import androidx.compose.material3.IconButton
 import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
+import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
@@ -38,12 +39,15 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.core.content.IntentCompat
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import io.github.andrearandazzo.papyrus.PapyrusApp
 import io.github.andrearandazzo.papyrus.R
 import io.github.andrearandazzo.papyrus.data.CategoryTree
-import io.github.andrearandazzo.papyrus.syncStarterCategories
 import io.github.andrearandazzo.papyrus.data.ImportResult
-import io.github.andrearandazzo.papyrus.ui.components.SectionLabel
+import io.github.andrearandazzo.papyrus.syncStarterCategories
+import io.github.andrearandazzo.papyrus.ui.bulk.ImportScreen
+import io.github.andrearandazzo.papyrus.ui.bulk.REVIEW_FROM_FILES
 import io.github.andrearandazzo.papyrus.ui.components.CategoryField
+import io.github.andrearandazzo.papyrus.ui.components.SectionLabel
 import io.github.andrearandazzo.papyrus.ui.components.SymbolIcon
 import io.github.andrearandazzo.papyrus.ui.theme.PapyrusActivity
 import io.github.andrearandazzo.papyrus.ui.theme.setPapyrusContent
@@ -56,6 +60,9 @@ class ShareActivity : PapyrusActivity() {
 
     private val viewModel: ShareViewModel by viewModels { ShareViewModel.factory(sharedUris(intent)) }
 
+    /** Showing the review of many files instead of the simple share screen. */
+    private var reviewing = false
+
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         if (sharedUris(intent).isEmpty()) {
@@ -64,6 +71,14 @@ class ShareActivity : PapyrusActivity() {
             return
         }
         syncStarterCategories()
+        val importer = (application as PapyrusApp).bulkImport
+        // Many files get the same review as in the app. After rotating, it's the one already open.
+        reviewing = savedInstanceState?.getBoolean(REVIEWING) ?: (sharedUris(intent).size >= REVIEW_FROM_FILES && !importer.isBusy)
+        if (reviewing) {
+            if (savedInstanceState == null) importer.startFiles(sharedUris(intent), categoryId = null, shared = true)
+            setPapyrusContent { Surface { ImportScreen(onClose = ::finish, onChooseFolder = {}) } }
+            return
+        }
         setPapyrusContent {
             ShareScreen(viewModel, onClose = ::finish, onDone = { result ->
                 Toast.makeText(this, result.message(), Toast.LENGTH_SHORT).show()
@@ -72,11 +87,28 @@ class ShareActivity : PapyrusActivity() {
         }
     }
 
+    override fun onSaveInstanceState(outState: Bundle) {
+        super.onSaveInstanceState(outState)
+        outState.putBoolean(REVIEWING, reviewing)
+    }
+
+    override fun onDestroy() {
+        super.onDestroy()
+        // Closed from outside: the shared files can't be read any more.
+        val importer = (application as PapyrusApp).bulkImport
+        if (reviewing && isFinishing && importer.session.value?.shared == true) {
+            importer.cancel()
+            importer.close()
+        }
+    }
+
     private fun ImportResult.message(): String =
         if (failed == 0) resources.getQuantityString(R.plurals.import_done, imported, imported)
         else resources.getQuantityString(R.plurals.import_failed, failed, failed)
 
     private companion object {
+        const val REVIEWING = "reviewing"
+
         /** The files of a SEND or SEND_MULTIPLE intent; text-only shares have none. */
         fun sharedUris(intent: Intent): List<Uri> = when (intent.action) {
             Intent.ACTION_SEND ->

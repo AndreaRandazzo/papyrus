@@ -43,6 +43,13 @@ class CategoryRepository(private val database: PapyrusDatabase) {
     suspend fun delete(id: Long, choices: Map<Long, ClashChoice> = emptyMap()): Boolean =
         change { CategoryChange.delete(it, id, choices) }
 
+    /** Deletes a category only if nothing is in it. */
+    suspend fun deleteIfEmpty(id: Long) = database.withTransaction {
+        val tree = tree()
+        val category = tree[id] ?: return@withTransaction
+        if (tree.childrenOf(id).isEmpty() && dao.countDocuments(id) == 0) dao.delete(category)
+    }
+
     /** Moves a category, with everything in it. Returns false, changing nothing, as [delete] does. */
     suspend fun move(id: Long, newParentId: Long?, choices: Map<Long, ClashChoice> = emptyMap()): Boolean =
         change { CategoryChange.move(it, id, newParentId, choices) }
