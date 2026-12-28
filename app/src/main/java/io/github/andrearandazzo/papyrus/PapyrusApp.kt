@@ -39,6 +39,7 @@ class PapyrusApp : Application() {
     val backupManager by lazy { BackupManager(this, database, documentRepository) }
     val preferences by lazy { UserPreferences(this) }
     val documentTexts by lazy { database.documentTextDao() }
+    val textReader by lazy { TextReader(documentTexts, documentRepository, Ocr(this)) }
 
     /** Lives as long as the app process: background work that isn't tied to a screen. */
     private val appScope = CoroutineScope(SupervisorJob() + Dispatchers.Default)
@@ -51,7 +52,7 @@ class PapyrusApp : Application() {
         registerActivityLifecycleCallbacks(appLock)
         // Keeps the daily check set, e.g. after the app was updated (alarms are cleared then).
         if (preferences.expiryReminders.value) ExpiryReminders.schedule(this)
-        TextReader(documentTexts, documentRepository, Ocr(this)).start(appScope)
+        textReader.start(appScope)
     }
 
     /** On a fresh install, start with a few useful categories in the app's language. */

@@ -45,6 +45,9 @@ interface DocumentTextDao {
     @Query("SELECT * FROM documents WHERE id NOT IN (SELECT documentId FROM document_text) ORDER BY importedAt")
     fun observeUnread(): Flow<List<Document>>
 
+    @Query("SELECT COUNT(*) FROM documents WHERE id NOT IN (SELECT documentId FROM document_text)")
+    fun observeUnreadCount(): Flow<Int>
+
     @Insert(onConflict = OnConflictStrategy.REPLACE)
     suspend fun upsert(text: DocumentText)
 
