@@ -4,7 +4,6 @@ import android.content.Context
 import android.net.Uri
 import androidx.room.withTransaction
 import io.github.andrearandazzo.papyrus.data.Attachment
-import io.github.andrearandazzo.papyrus.data.Category
 import io.github.andrearandazzo.papyrus.data.Document
 import io.github.andrearandazzo.papyrus.data.DocumentRepository
 import io.github.andrearandazzo.papyrus.data.PapyrusDatabase
@@ -118,7 +117,7 @@ class BackupManager(
 
             // 2. Record everything in one transaction.
             database.withTransaction {
-                val categoryIds = restoreCategories(manifest.categories)
+                val categoryIds = restoreCategories(manifest.categories, categoryDao.getAll(), categoryDao::insert)
                 for (document in toRestore) {
                     val id = documentDao.insert(
                         Document(
@@ -151,26 +150,6 @@ class BackupManager(
             throw e
         }
         RestoreResult(restored = toRestore.size, alreadyPresent = manifest.documents.size - toRestore.size)
-    }
-
-    /**
-     * Maps each backup category id to a category here: the same starter (so a backup's "Health"
-     * lands in an Italian phone's "Salute"), else one with the same name, else a new one.
-     */
-    private suspend fun restoreCategories(backup: List<BackupCategory>): Map<Long, Long> {
-        val existing = categoryDao.getAll()
-        val byStarter = existing.filter { it.starterKey != null }.associate { it.starterKey!! to it.id }.toMutableMap()
-        val byName = existing.associate { it.name.lowercase() to it.id }.toMutableMap()
-        return backup.filter { it.name.isNotEmpty() }.associate { category ->
-            val key = category.starterKey
-            val id = key?.let(byStarter::get) ?: byName.getOrPut(category.name.lowercase()) {
-                // A new starter keeps its key; the next screen to open renames it to the app's language.
-                val starterKey = key?.takeIf { it !in byStarter }
-                categoryDao.insert(Category(name = category.name, icon = category.icon, starterKey = starterKey))
-                    .also { id -> starterKey?.let { byStarter[it] = id } }
-            }
-            category.id to id
-        }
     }
 
     /** True if [source] is a password-protected backup. */

@@ -34,6 +34,8 @@ data class DocumentFilter(
     val query: String = "",
     /** null means every category; [NO_CATEGORY] means documents without one. */
     val categoryId: Long? = null,
+    /** Whether [categoryId] also covers the categories below it. */
+    val includeBelow: Boolean = true,
     /** Empty means every type. */
     val kinds: Set<DocumentKind> = emptySet(),
     /** Import day range, both ends included; null means open-ended. */
@@ -55,12 +57,21 @@ data class DocumentFilter(
         zone: ZoneId = ZoneId.systemDefault(),
         contents: Map<Long, String> = emptyMap(),
     ): List<Document> {
-        val categoryNames = categories.associate { it.id to it.name }
+        val tree = CategoryTree(categories)
+        // The whole path: searching "bank" also finds what's in Bank › Fineco.
+        val categoryNames = categories.associate { category ->
+            category.id to tree.pathOf(category.id).joinToString(" ") { it.name }
+        }
+        val wantedCategories = when {
+            categoryId == null || categoryId == NO_CATEGORY -> emptySet()
+            includeBelow -> tree.withDescendants(categoryId)
+            else -> setOf(categoryId)
+        }
         val terms = normalize(query).split(WHITESPACE).filter { it.isNotEmpty() }
 
         return documents
             .filter { document ->
-                isInCategory(document) &&
+                isInCategory(document, wantedCategories) &&
                     (kinds.isEmpty() || document.kind in kinds) &&
                     isAddedInRange(document, zone) &&
                     matchesAll(document, categoryNames[document.categoryId], contents[document.id], terms)
@@ -68,10 +79,10 @@ data class DocumentFilter(
             .sortedWith(comparator())
     }
 
-    private fun isInCategory(document: Document): Boolean = when (categoryId) {
+    private fun isInCategory(document: Document, wanted: Set<Long>): Boolean = when (categoryId) {
         null -> true
         NO_CATEGORY -> document.categoryId == null
-        else -> document.categoryId == categoryId
+        else -> document.categoryId in wanted
     }
 
     private fun isAddedInRange(document: Document, zone: ZoneId): Boolean {

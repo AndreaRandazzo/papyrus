@@ -28,14 +28,14 @@ class CategoriesViewModel(
     }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), emptyList())
 
     /** [icon] null means "pick from the name". Returns false if the name is already taken. */
-    suspend fun add(name: String, icon: String?): Boolean = repository.add(name, icon)
+    suspend fun add(name: String, icon: String?): Boolean = repository.add(name, icon) != null
 
     /** Returns false if the name is already taken. */
     suspend fun update(category: Category, name: String, icon: String?): Boolean =
         repository.update(category, name, icon)
 
     fun delete(category: Category) {
-        viewModelScope.launch { repository.delete(category) }
+        viewModelScope.launch { repository.delete(category.id) }
     }
 
     companion object {

@@ -27,16 +27,16 @@ class FoldersTest {
         )
         assertEquals(
             listOf(Folder(car, 3, 2), Folder(tickets, 0, 0)),
-            Folder.of(documents, listOf(car, tickets), today),
+            Folder.of(documents, CategoryTree(listOf(car, tickets)), today),
         )
     }
 
     @Test
     fun noCategoryFolderOnlyWhenNeeded() {
-        val folders = Folder.of(listOf(doc(1, null), doc(2, 1)), listOf(car), today)
+        val folders = Folder.of(listOf(doc(1, null), doc(2, 1)), CategoryTree(listOf(car)), today)
         assertEquals(listOf(Folder(car, 1, 0), Folder(null, 1, 0)), folders)
         assertEquals(DocumentFilter.NO_CATEGORY, folders.last().filterId)
-        assertEquals(listOf(Folder(car, 1, 0)), Folder.of(listOf(doc(2, 1)), listOf(car), today))
+        assertEquals(listOf(Folder(car, 1, 0)), Folder.of(listOf(doc(2, 1)), CategoryTree(listOf(car)), today))
     }
 
     @Test
@@ -44,6 +44,23 @@ class FoldersTest {
         val documents = listOf(doc(1, null), doc(2, 1))
         val shown = DocumentFilter(categoryId = DocumentFilter.NO_CATEGORY).apply(documents, listOf(car))
         assertEquals(listOf(1L), shown.map { it.id })
+    }
+
+    @Test
+    fun countsIncludeEverythingBelow() {
+        val fineco = Category(id = 3, name = "Fineco", parentId = 1)
+        val cards = Category(id = 4, name = "Cards", parentId = 3)
+        val tree = CategoryTree(listOf(car, fineco, cards))
+        val documents = listOf(doc(1, 1), doc(2, 3), doc(3, 4, today.plusDays(1)))
+        // Only the top level is listed, with the totals.
+        assertEquals(listOf(Folder(car, 3, 1)), Folder.of(documents, tree, today))
+        assertEquals(Folder(fineco, 2, 1), Folder.all(documents, tree, today)[3])
+
+        fun shown(filter: DocumentFilter) = filter.apply(documents, tree.categories).map { it.id }.toSet()
+        assertEquals(setOf(1L, 2L, 3L), shown(DocumentFilter(categoryId = 1)))
+        assertEquals(setOf(1L), shown(DocumentFilter(categoryId = 1, includeBelow = false)))
+        // Searching a parent's name finds what's in its sub-categories.
+        assertEquals(setOf(2L, 3L), shown(DocumentFilter(query = "fineco")))
     }
 
     private fun docIn(id: Long, category: Category, expires: LocalDate? = null) = doc(id, category.id, expires)

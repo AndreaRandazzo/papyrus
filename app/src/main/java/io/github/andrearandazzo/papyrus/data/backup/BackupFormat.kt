@@ -21,8 +21,9 @@ object BackupFormat {
     const val FILES_DIR = "files/"
 
     /**
-     * [attachments] are by document id. Their list is a field older versions of Papyrus don't know:
-     * they restore the documents and ignore it, so the format number stays the same.
+     * [attachments] are by document id. Their list and the categories' parentId are fields older
+     * versions of Papyrus don't know: they restore the documents and ignore them (all categories end
+     * up side by side), so the format number stays the same.
      */
     fun toJson(
         categories: List<Category>,
@@ -40,6 +41,7 @@ object BackupFormat {
                     categories.map {
                         JSONObject().put("id", it.id).put("name", it.name).put("icon", it.icon ?: JSONObject.NULL)
                             .put("starterKey", it.starterKey ?: JSONObject.NULL)
+                            .put("parentId", it.parentId ?: JSONObject.NULL)
                     },
                 ),
             )
@@ -92,6 +94,8 @@ object BackupFormat {
                     it.isNull("starterKey") -> null
                     else -> it.getString("starterKey")
                 },
+                // Missing in backups made before sub-categories existed.
+                parentId = it.optLongOrNull("parentId"),
             )
         }
         val categoryIds = categories.map { it.id }.toSet()
@@ -140,7 +144,14 @@ object BackupFormat {
 
 data class BackupManifest(val categories: List<BackupCategory>, val documents: List<BackupDocument>)
 
-data class BackupCategory(val id: Long, val name: String, val icon: String? = null, val starterKey: String? = null)
+data class BackupCategory(
+    val id: Long,
+    val name: String,
+    val icon: String? = null,
+    val starterKey: String? = null,
+    /** Refers to another [BackupCategory.id]; null at the top level. */
+    val parentId: Long? = null,
+)
 
 data class BackupDocument(
     val title: String,

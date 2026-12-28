@@ -15,14 +15,16 @@ interface CategoryDao {
     @Query("SELECT * FROM categories")
     suspend fun getAll(): List<Category>
 
-    /** Throws SQLiteConstraintException if the name already exists. */
     @Insert
     suspend fun insert(category: Category): Long
 
-    /** Throws SQLiteConstraintException if the new name already exists. */
     @Update
     suspend fun update(category: Category)
 
     @Delete
     suspend fun delete(category: Category)
+
+    /** Null means "No category". */
+    @Query("UPDATE documents SET categoryId = :to WHERE categoryId = :from")
+    suspend fun moveDocuments(from: Long, to: Long?)
 }

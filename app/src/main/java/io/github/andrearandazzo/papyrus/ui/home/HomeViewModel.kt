@@ -13,6 +13,7 @@ import androidx.lifecycle.viewmodel.viewModelFactory
 import io.github.andrearandazzo.papyrus.PapyrusApp
 import io.github.andrearandazzo.papyrus.data.Category
 import io.github.andrearandazzo.papyrus.data.CategoryRepository
+import io.github.andrearandazzo.papyrus.data.CategoryTree
 import io.github.andrearandazzo.papyrus.data.Document
 import io.github.andrearandazzo.papyrus.data.DocumentFilter
 import io.github.andrearandazzo.papyrus.data.DocumentRepository
@@ -141,7 +142,7 @@ class HomeViewModel(
             categories = categories,
             filter = effective,
             libraryEmpty = documents.isEmpty(),
-            folders = Folder.of(documents, categories, LocalDate.now()),
+            folders = Folder.of(documents, CategoryTree(categories), LocalDate.now()),
         )
     }
         .flowOn(Dispatchers.Default)

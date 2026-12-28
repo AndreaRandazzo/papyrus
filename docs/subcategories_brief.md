@@ -11,6 +11,7 @@ Screens:
 6. Categories tab: the same tree, with total counts; per row a menu: Add inside, Rename and icon, Move to…, Delete.
 7. Move to…: the picker, with the category itself and everything under it disabled.
 8. Delete dialog for Fineco: "Its 12 documents and 2 sub-categories move to Banca. Nothing is deleted." For a top-level category, its documents go to "No category" and its sub-categories become top-level.
+9. Name clash, shown when a sub-category moves up (delete) or elsewhere (Move to…) and its new place already has one with the same name, ignoring upper/lower case. Example: deleting Banca, which contains Assicurazione (4), while a top-level "assicurazione" (6) exists. The dialog shows both with icon, path and count, and two choices: "Merge into one" (10 documents; keeps the name and icon of the one already there) or "Rename", with a name field already filled with "Assicurazione Banca" and an inline error if that name is taken too. With several clashes, one row per clash in the same dialog, each with its own choice. "Cancel" changes nothing, the delete included.
 
 Counts and red badges on a folder include everything below it. A sub-category has its own icon and takes its parent's tint.
 
@@ -18,4 +19,4 @@ Sample data: Banca (31) with Fineco (12), Unicredit (9), Intesa (6) and 4 docume
 
 Rules: 48dp touch targets, WCAG AA contrast, Italian labels up to 30% longer (Sottocategorie, Sposta in…, Nuova categoria qui), text size up to 130%, deep trees never push names off the screen.
 
-Deliver: screens 1, 4, 6 and 8 in light + dark, the others in light, plus a close-up of the path and of a tree row.
+Deliver: screens 1, 4, 6, 8 and 9 in light + dark (9 also with the name error and with two clashes, light only), the others in light, plus a close-up of the path and of a tree row.
