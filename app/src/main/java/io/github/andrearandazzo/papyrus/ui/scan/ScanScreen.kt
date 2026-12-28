@@ -9,7 +9,6 @@ import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
-import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -24,8 +23,8 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.itemsIndexed
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.text.KeyboardOptions
-import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.IconButton
@@ -70,15 +69,16 @@ import io.github.andrearandazzo.papyrus.R
 import io.github.andrearandazzo.papyrus.data.CategoryTree
 import io.github.andrearandazzo.papyrus.data.PdfMaker
 import io.github.andrearandazzo.papyrus.data.ScanPage
+import io.github.andrearandazzo.papyrus.ui.components.AlertDialog
+import io.github.andrearandazzo.papyrus.ui.components.CategoryField
 import io.github.andrearandazzo.papyrus.ui.components.PaperIllustration
 import io.github.andrearandazzo.papyrus.ui.components.SectionLabel
-import io.github.andrearandazzo.papyrus.ui.components.CategoryField
 import io.github.andrearandazzo.papyrus.ui.components.SymbolIcon
 import io.github.andrearandazzo.papyrus.ui.formatInstantDate
+import java.io.File
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
-import java.io.File
 
 /**
  * Photograph a paper document page by page, then save it as one PDF. Photos are taken by the

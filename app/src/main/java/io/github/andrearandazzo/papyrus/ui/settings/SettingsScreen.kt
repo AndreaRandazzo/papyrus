@@ -23,7 +23,6 @@ import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.selection.toggleable
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.IconButton
@@ -61,6 +60,7 @@ import io.github.andrearandazzo.papyrus.data.ThemeMode
 import io.github.andrearandazzo.papyrus.lock.DeviceAuth
 import io.github.andrearandazzo.papyrus.lock.rememberDeviceAuth
 import io.github.andrearandazzo.papyrus.reminders.ExpiryReminders
+import io.github.andrearandazzo.papyrus.ui.components.AlertDialog
 import io.github.andrearandazzo.papyrus.ui.components.SectionLabel
 import io.github.andrearandazzo.papyrus.ui.components.SymbolIcon
 import kotlinx.coroutines.launch

@@ -20,7 +20,6 @@ import androidx.compose.foundation.selection.toggleable
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
@@ -48,6 +47,7 @@ import io.github.andrearandazzo.papyrus.bulk.ImportPlan
 import io.github.andrearandazzo.papyrus.bulk.ImportSession
 import io.github.andrearandazzo.papyrus.ui.components.CategoryEditDialog
 import io.github.andrearandazzo.papyrus.ui.components.CategoryPickerSheet
+import io.github.andrearandazzo.papyrus.ui.components.ModalBottomSheet
 import io.github.andrearandazzo.papyrus.ui.components.SectionLabel
 import io.github.andrearandazzo.papyrus.ui.components.SymbolIcon
 import io.github.andrearandazzo.papyrus.ui.components.treeIndent

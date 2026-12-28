@@ -47,18 +47,18 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
 import io.github.andrearandazzo.papyrus.R
 import io.github.andrearandazzo.papyrus.data.Corners
 import io.github.andrearandazzo.papyrus.data.PdfMaker
 import io.github.andrearandazzo.papyrus.data.ScanPage
+import io.github.andrearandazzo.papyrus.ui.components.Dialog
 import io.github.andrearandazzo.papyrus.ui.components.SymbolIcon
-import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.withContext
 import java.io.File
 import kotlin.math.min
 import kotlin.math.roundToInt
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
 
 /**
  * Full-screen editor: drag the four corners onto the paper's corners. [onDone] gets the new corners,

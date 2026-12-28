@@ -13,9 +13,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
-import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
-import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.ExtendedFloatingActionButton
@@ -47,9 +45,11 @@ import io.github.andrearandazzo.papyrus.data.CategoryChange
 import io.github.andrearandazzo.papyrus.data.CategoryTree
 import io.github.andrearandazzo.papyrus.data.Folder
 import io.github.andrearandazzo.papyrus.data.NameClash
+import io.github.andrearandazzo.papyrus.ui.components.AlertDialog
 import io.github.andrearandazzo.papyrus.ui.components.CategoryEditDialog
 import io.github.andrearandazzo.papyrus.ui.components.CategoryPickerSheet
 import io.github.andrearandazzo.papyrus.ui.components.CategoryTile
+import io.github.andrearandazzo.papyrus.ui.components.DropdownMenu
 import io.github.andrearandazzo.papyrus.ui.components.ExpandArrow
 import io.github.andrearandazzo.papyrus.ui.components.SymbolIcon
 import io.github.andrearandazzo.papyrus.ui.components.UrgentBadge

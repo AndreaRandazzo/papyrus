@@ -29,7 +29,6 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.text.selection.SelectionContainer
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.CircularProgressIndicator
@@ -80,11 +79,12 @@ import io.github.andrearandazzo.papyrus.data.Document
 import io.github.andrearandazzo.papyrus.data.DocumentFilter
 import io.github.andrearandazzo.papyrus.data.DocumentText
 import io.github.andrearandazzo.papyrus.ui.DocumentIntents
+import io.github.andrearandazzo.papyrus.ui.components.AddCategory
+import io.github.andrearandazzo.papyrus.ui.components.AlertDialog
+import io.github.andrearandazzo.papyrus.ui.components.CategoryField
 import io.github.andrearandazzo.papyrus.ui.components.DateField
 import io.github.andrearandazzo.papyrus.ui.components.DocumentPlaceholder
 import io.github.andrearandazzo.papyrus.ui.components.SectionLabel
-import io.github.andrearandazzo.papyrus.ui.components.AddCategory
-import io.github.andrearandazzo.papyrus.ui.components.CategoryField
 import io.github.andrearandazzo.papyrus.ui.components.SymbolIcon
 import io.github.andrearandazzo.papyrus.ui.formatInstantDate
 import io.github.andrearandazzo.papyrus.ui.highlighted

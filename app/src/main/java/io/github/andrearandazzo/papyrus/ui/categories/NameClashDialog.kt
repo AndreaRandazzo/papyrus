@@ -12,7 +12,6 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.MaterialTheme
@@ -41,6 +40,7 @@ import io.github.andrearandazzo.papyrus.data.CategoryChange
 import io.github.andrearandazzo.papyrus.data.CategoryTree
 import io.github.andrearandazzo.papyrus.data.ClashChoice
 import io.github.andrearandazzo.papyrus.data.NameClash
+import io.github.andrearandazzo.papyrus.ui.components.AlertDialog
 import io.github.andrearandazzo.papyrus.ui.components.CategoryTile
 import io.github.andrearandazzo.papyrus.ui.components.SymbolIcon
 import io.github.andrearandazzo.papyrus.ui.components.styleOf
