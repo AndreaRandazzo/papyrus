@@ -1,0 +1,1 @@
+Novità: le cartelle sono come icone di app, quattro per riga, con un bollino rosso per i documenti scaduti o in scadenza. Le parole cercate sono evidenziate in titoli, estratti e testo del documento, che si apre alla prima trovata. Aggiungi una scadenza al calendario con un tocco, senza permessi. Vedi l'avanzamento mentre Papyrus legge i testi di molti documenti.
