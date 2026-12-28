@@ -124,6 +124,9 @@
     <string name="no_category">No category</string>
     <string name="note">Note</string>
     <string name="expiry_date">Expiry date</string>
+    <string name="add_to_calendar">Add to calendar</string>
+    <string name="calendar_event_title">Expires: %s</string>
+    <string name="no_calendar_app">No calendar app on this phone</string>
     <string name="no_expiry">None</string>
     <string name="remove">Remove</string>
     <string name="added_on">Added %s</string>
