@@ -88,24 +88,25 @@ data class DocumentFilter(
     }
 
     /**
-     * A short piece of [text] around the first search word, for results found by what's written
-     * inside a document: "…Codice cliente: 4815162342…". Null if no word is in the text.
+     * A short piece of [text] around the first search word, to show what's written inside a
+     * document: "…Codice cliente: 4815162342…". Null if no word is in the text.
+     *
+     * [searchable] is the same text already passed through [Companion.searchable], if at hand: it
+     * makes this fast enough to run for every result on every keystroke.
      */
-    fun snippet(text: String, radius: Int = 40): String? {
-        val terms = normalize(query).split(WHITESPACE).filter { it.isNotEmpty() }
-        if (terms.isEmpty()) return null
-        // Normalize letter by letter, remembering where each normalized letter came from.
-        val normalized = StringBuilder()
-        val origin = ArrayList<Int>()
-        text.forEachIndexed { i, c ->
-            normalize(c.toString()).forEach { normalized.append(it); origin.add(i) }
-        }
-        val at = terms.map { normalized.indexOf(it) }.filter { it >= 0 }.minOrNull() ?: return null
+    fun snippet(text: String, radius: Int = 40, searchable: String? = null): String? {
+        val at = if (searchable != null && searchable.length == text.length) {
+            // Same length: each letter is at the same place in both.
+            normalize(query).split(WHITESPACE).filter { it.isNotEmpty() }
+                .map { searchable.indexOf(it) }.filter { it >= 0 }.minOrNull()
+        } else {
+            matches(text, query).firstOrNull()?.first
+        } ?: return null
         // About [radius] letters on each side, without cutting words in half.
-        var start = (origin[at] - radius).coerceAtLeast(0)
-        if (start > 0) start = text.indexOf(' ', start).let { if (it in start until origin[at]) it + 1 else origin[at] }
-        var end = (origin[at] + radius).coerceAtMost(text.length)
-        if (end < text.length) end = text.lastIndexOf(' ', end).let { if (it > origin[at]) it else end }
+        var start = (at - radius).coerceAtLeast(0)
+        if (start > 0) start = text.indexOf(' ', start).let { if (it in start until at) it + 1 else at }
+        var end = (at + radius).coerceAtMost(text.length)
+        if (end < text.length) end = text.lastIndexOf(' ', end).let { if (it > at) it else end }
         val piece = text.substring(start, end).replace(WHITESPACE, " ").trim()
         return (if (start > 0) "…" else "") + piece + (if (end < text.length) "…" else "")
     }
@@ -132,6 +133,41 @@ data class DocumentFilter(
 
         /** The form [apply] expects for the text inside documents; done once, not on every search. */
         fun searchable(text: String): String = normalize(text)
+
+        /**
+         * Where the words of [query] are in [text], in order and without overlaps, to highlight them.
+         * Same rules as the search: case and accents are ignored, and part of a word counts.
+         */
+        fun matches(text: String, query: String): List<IntRange> {
+            val terms = normalize(query).split(WHITESPACE).filter { it.isNotEmpty() }.distinct()
+            if (terms.isEmpty()) return emptyList()
+            // Normalize letter by letter, remembering where each normalized letter came from.
+            val normalized = StringBuilder(text.length)
+            val origin = ArrayList<Int>(text.length)
+            text.forEachIndexed { i, c ->
+                if (c.code < 128) {
+                    normalized.append(c.lowercaseChar())
+                    origin.add(i)
+                } else {
+                    normalize(c.toString()).forEach { normalized.append(it); origin.add(i) }
+                }
+            }
+            val found = terms.flatMap { term ->
+                generateSequence(normalized.indexOf(term).takeIf { it >= 0 }) { previous ->
+                    normalized.indexOf(term, previous + term.length).takeIf { it >= 0 }
+                }.map { origin[it]..origin[it + term.length - 1] }
+            }.sortedBy { it.first }
+            // "banca bancario" finds overlapping pieces: join them.
+            return found.fold(mutableListOf()) { joined, range ->
+                val last = joined.lastOrNull()
+                if (last != null && range.first <= last.last) {
+                    joined[joined.lastIndex] = last.first..maxOf(last.last, range.last)
+                } else {
+                    joined += range
+                }
+                joined
+            }
+        }
 
         /** "Città" and "citta" both become "citta". */
         private fun normalize(text: String): String =

@@ -50,6 +50,8 @@ data class HomeState(
     val folders: List<Folder> = emptyList(),
     /** For results found only by the text inside: the words around the match, by document id. */
     val snippets: Map<Long, String> = emptyMap(),
+    /** Results the title, note or category alone wouldn't find: only the text inside matches. */
+    val foundInside: Set<Long> = emptySet(),
     /** How many attachments each document has, by id (absent means none). */
     val attachmentCounts: Map<Long, Int> = emptyMap(),
 ) {
@@ -113,18 +115,25 @@ class HomeViewModel(
             },
         )
         val found = effective.apply(documents, categories, contents = contents.searchable)
-        // Results the title, note or category alone wouldn't find show where the words are inside.
-        val snippets = if (effective.query.isBlank()) {
+        val searching = effective.query.isNotBlank()
+        // Every result with the words inside shows where, also when the title matches too.
+        val snippets = if (!searching) {
             emptyMap()
         } else {
-            val byDetails = effective.apply(documents, categories).map { it.id }.toSet()
-            found.filter { it.id !in byDetails }
-                .mapNotNull { document -> contents.text[document.id]?.let(effective::snippet)?.let { document.id to it } }
-                .toMap()
+            found.mapNotNull { document ->
+                val text = contents.text[document.id] ?: return@mapNotNull null
+                effective.snippet(text, searchable = contents.searchable[document.id])?.let { document.id to it }
+            }.toMap()
+        }
+        val foundInside = if (!searching) {
+            emptySet()
+        } else {
+            found.map { it.id }.toSet() - effective.apply(documents, categories).map { it.id }.toSet()
         }
         HomeState(
             documents = found,
             snippets = snippets,
+            foundInside = foundInside,
             attachmentCounts = contents.attachmentCounts,
             categories = categories,
             filter = effective,

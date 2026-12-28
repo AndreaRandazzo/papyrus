@@ -21,6 +21,8 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.pager.HorizontalPager
 import androidx.compose.foundation.pager.rememberPagerState
+import androidx.compose.foundation.relocation.BringIntoViewRequester
+import androidx.compose.foundation.relocation.bringIntoViewRequester
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -61,9 +63,12 @@ import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalClipboardManager
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.AnnotatedString
+import androidx.compose.ui.text.SpanStyle
+import androidx.compose.ui.text.TextLayoutResult
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardCapitalization
 import androidx.compose.ui.text.style.TextOverflow
@@ -75,6 +80,7 @@ import io.github.andrearandazzo.papyrus.R
 import io.github.andrearandazzo.papyrus.data.Attachment
 import io.github.andrearandazzo.papyrus.data.Category
 import io.github.andrearandazzo.papyrus.data.Document
+import io.github.andrearandazzo.papyrus.data.DocumentFilter
 import io.github.andrearandazzo.papyrus.data.DocumentText
 import io.github.andrearandazzo.papyrus.ui.DocumentIntents
 import io.github.andrearandazzo.papyrus.ui.components.DateField
@@ -83,11 +89,14 @@ import io.github.andrearandazzo.papyrus.ui.components.SectionLabel
 import io.github.andrearandazzo.papyrus.ui.components.SymbolIcon
 import io.github.andrearandazzo.papyrus.ui.components.categoryStyle
 import io.github.andrearandazzo.papyrus.ui.formatInstantDate
+import io.github.andrearandazzo.papyrus.ui.highlighted
 import io.github.andrearandazzo.papyrus.ui.home.label
 import io.github.andrearandazzo.papyrus.ui.rememberPreview
 import io.github.andrearandazzo.papyrus.ui.toUtcMillis
 import io.github.andrearandazzo.papyrus.ui.utcDay
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -204,7 +213,7 @@ fun DocumentDetailScreen(
                     onRemove = { removing = it },
                 )
                 val text by viewModel.text.collectAsStateWithLifecycle()
-                TextInside(text)
+                TextInside(text, viewModel.searchWords, viewModel.scrollToWords)
             }
         }
     }
@@ -399,11 +408,48 @@ private fun DocumentForm(
  * "Text in the document": what was read from it (PDF text or recognized on the phone), selectable
  * and with a copy button. Long texts show their beginning and expand on request. While it's being
  * read, a short note says so; it fills in by itself.
+ *
+ * Opened from a search, [searchWords] are highlighted; with [scrollToWords] the screen also opens
+ * scrolled to the first one.
  */
 @Composable
-private fun TextInside(text: DocumentText?) {
+private fun TextInside(text: DocumentText?, searchWords: String, scrollToWords: Boolean) {
     val clipboard = LocalClipboardManager.current
     var expanded by rememberSaveable { mutableStateOf(false) }
+
+    val content = text?.text.orEmpty()
+    // Off the main thread: a long PDF can hold hundreds of thousands of letters.
+    val matches by produceState(emptyList<IntRange>(), content, searchWords) {
+        value = withContext(Dispatchers.Default) { DocumentFilter.matches(content, searchWords) }
+    }
+    val matchStyle = SpanStyle(
+        fontWeight = FontWeight.Black,
+        color = MaterialTheme.colorScheme.onPrimaryContainer,
+        background = MaterialTheme.colorScheme.primaryContainer,
+    )
+    val shownText = remember(content, matches, matchStyle) { highlighted(content, matches, matchStyle) }
+
+    // Uncover the first match, and scroll to it if asked, once; after that (or after a rotation) the user is in charge.
+    val bringIntoView = remember { BringIntoViewRequester() }
+    var textLayout by remember { mutableStateOf<TextLayoutResult?>(null) }
+    var matchShown by rememberSaveable { mutableStateOf(false) }
+    val matchMargin = with(LocalDensity.current) { 120.dp.toPx() }
+    LaunchedEffect(matches, textLayout) {
+        val first = matches.firstOrNull() ?: return@LaunchedEffect
+        val layout = textLayout ?: return@LaunchedEffect
+        if (matchShown) return@LaunchedEffect
+        // The match may be in the collapsed part.
+        expanded = true
+        if (!scrollToWords) {
+            matchShown = true
+            return@LaunchedEffect
+        }
+        // Wait for the full text's layout.
+        if (layout.layoutInput.text != shownText || layout.layoutInput.maxLines != Int.MAX_VALUE) return@LaunchedEffect
+        // Some lines around it stay visible too.
+        bringIntoView.bringIntoView(layout.getBoundingBox(first.first).inflate(matchMargin))
+        matchShown = true
+    }
     Column(
         Modifier
             .fillMaxWidth()
@@ -439,15 +485,18 @@ private fun TextInside(text: DocumentText?) {
                 val long = text.text.lines().size > COLLAPSED_LINES
                 SelectionContainer {
                     Text(
-                        text.text,
+                        shownText,
                         style = MaterialTheme.typography.bodyMedium,
+                        onTextLayout = { textLayout = it },
                         maxLines = if (long && !expanded) COLLAPSED_LINES else Int.MAX_VALUE,
                         overflow = TextOverflow.Ellipsis,
                         modifier = Modifier
                             .fillMaxWidth()
                             .padding(top = 4.dp)
                             .background(MaterialTheme.colorScheme.surfaceContainerLow, MaterialTheme.shapes.small)
-                            .padding(12.dp),
+                            .padding(12.dp)
+                            // After the padding, so it measures from the text itself.
+                            .bringIntoViewRequester(bringIntoView),
                     )
                 }
                 if (long) {

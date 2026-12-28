@@ -118,5 +118,30 @@ class DocumentFilterTest {
         // Accents and case don't matter, and the original text is shown.
         assertEquals("Città di Torino", DocumentFilter(query = "CITTA").snippet("Città di Torino", radius = 40))
         assertEquals(null, DocumentFilter(query = "assente").snippet(text))
+        // The prepared text gives the same result, also when its length differs (separate accents).
+        for (original in listOf(text, "Citta\u0300 di Torino, codice cliente")) {
+            for (query in listOf("CLIENTE", "torino codice", "assente")) {
+                val filter = DocumentFilter(query = query)
+                assertEquals(
+                    filter.snippet(original, radius = 25),
+                    filter.snippet(original, radius = 25, searchable = DocumentFilter.searchable(original)),
+                )
+            }
+        }
+    }
+
+    @Test
+    fun matchesFindEveryWordToHighlight() {
+        fun found(text: String, query: String) = DocumentFilter.matches(text, query).map { text.substring(it) }
+
+        // Every occurrence, in the order of the text, ignoring case.
+        assertEquals(listOf("Fineco", "IBAN", "FINECO"), found("Banca Fineco, IBAN: IT60 FINECO", "iban fineco"))
+        // Accents don't matter, also when the accent is a separate character.
+        assertEquals(listOf("Città", "citta"), found("Città e citta", "CITTÀ"))
+        assertEquals(listOf("rata"), found("Citta\u0300 rata", "rata"))
+        // Overlapping words become one piece.
+        assertEquals(listOf("bancario"), found("Conto bancario", "banca bancario"))
+        assertEquals(emptyList<String>(), found("Conto bancario", "  "))
+        assertEquals(emptyList<String>(), found("", "banca"))
     }
 }
