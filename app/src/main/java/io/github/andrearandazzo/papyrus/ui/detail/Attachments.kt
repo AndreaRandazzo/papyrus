@@ -14,7 +14,6 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
-import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.IconButton
@@ -37,6 +36,7 @@ import androidx.compose.ui.unit.dp
 import io.github.andrearandazzo.papyrus.R
 import io.github.andrearandazzo.papyrus.data.Attachment
 import io.github.andrearandazzo.papyrus.data.DocumentKind
+import io.github.andrearandazzo.papyrus.ui.components.DropdownMenu
 import io.github.andrearandazzo.papyrus.ui.components.SectionLabel
 import io.github.andrearandazzo.papyrus.ui.components.SymbolIcon
 import io.github.andrearandazzo.papyrus.ui.formatInstantDate

@@ -24,7 +24,6 @@ import androidx.compose.foundation.lazy.grid.items
 import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.selection.selectableGroup
 import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
@@ -62,6 +61,7 @@ import io.github.andrearandazzo.papyrus.data.Folder
 import io.github.andrearandazzo.papyrus.data.LibraryView
 import io.github.andrearandazzo.papyrus.ui.components.CategoryStyle
 import io.github.andrearandazzo.papyrus.ui.components.CategoryTile
+import io.github.andrearandazzo.papyrus.ui.components.DropdownMenu
 import io.github.andrearandazzo.papyrus.ui.components.NO_CATEGORY_STYLE
 import io.github.andrearandazzo.papyrus.ui.components.SectionLabel
 import io.github.andrearandazzo.papyrus.ui.components.SymbolIcon

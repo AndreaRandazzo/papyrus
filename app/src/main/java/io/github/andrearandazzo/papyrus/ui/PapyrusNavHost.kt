@@ -1,6 +1,8 @@
 package io.github.andrearandazzo.papyrus.ui
 
 import android.net.Uri
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.annotation.DrawableRes
 import androidx.annotation.StringRes
 import androidx.compose.foundation.layout.Box
@@ -18,6 +20,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
@@ -31,8 +34,10 @@ import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
 import androidx.navigation.compose.rememberNavController
 import androidx.navigation.navArgument
+import io.github.andrearandazzo.papyrus.PapyrusApp
 import io.github.andrearandazzo.papyrus.R
 import io.github.andrearandazzo.papyrus.ui.backup.BackupScreen
+import io.github.andrearandazzo.papyrus.ui.bulk.ImportScreen
 import io.github.andrearandazzo.papyrus.ui.categories.CategoriesScreen
 import io.github.andrearandazzo.papyrus.ui.detail.DocumentDetailScreen
 import io.github.andrearandazzo.papyrus.ui.expiring.ExpiringScreen
@@ -56,6 +61,7 @@ private object Routes {
     /** Read by ScanViewModel: the category a new scan starts in, or -1 for none. */
     const val SCAN_CATEGORY = "folderCategory"
     const val SCAN = "scan?$SCAN_CATEGORY={$SCAN_CATEGORY}"
+    const val IMPORT = "import"
     fun scan(categoryId: Long?) = "scan?$SCAN_CATEGORY=${categoryId ?: -1}"
 }
 
@@ -107,6 +113,7 @@ fun PapyrusNavHost(documentToOpen: Long? = null, onDocumentOpened: () -> Unit = 
                     onOpenBackup = { navController.switchTo(Tab.BACKUP) },
                     onOpenSettings = { navController.navigate(Routes.SETTINGS) },
                     onScan = { categoryId -> navController.navigate(Routes.scan(categoryId)) },
+                    onOpenImport = { navController.navigate(Routes.IMPORT) { launchSingleTop = true } },
                 )
             }
         }
@@ -134,6 +141,18 @@ fun PapyrusNavHost(documentToOpen: Long? = null, onDocumentOpened: () -> Unit = 
             arguments = listOf(navArgument(Routes.SCAN_CATEGORY) { type = NavType.LongType; defaultValue = -1L }),
         ) {
             Screen { ScanScreen(onClose = { navController.popBackStack() }) }
+        }
+        composable(Routes.IMPORT) {
+            val importer = (LocalContext.current.applicationContext as PapyrusApp).bulkImport
+            val folderPicker = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocumentTree()) { folder ->
+                folder?.let(importer::startFolder)
+            }
+            Screen {
+                ImportScreen(
+                    onClose = { navController.popBackStack(Routes.IMPORT, inclusive = true) },
+                    onChooseFolder = { folderPicker.launch(null) },
+                )
+            }
         }
         composable(Routes.SETTINGS) { Screen { SettingsScreen(onBack = { navController.popBackStack() }) } }
         composable(

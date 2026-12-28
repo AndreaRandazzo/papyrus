@@ -8,6 +8,7 @@ import androidx.activity.enableEdgeToEdge
 import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.layout.Box
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Modifier
@@ -16,6 +17,7 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import io.github.andrearandazzo.papyrus.PapyrusApp
 import io.github.andrearandazzo.papyrus.data.ThemeMode
 import io.github.andrearandazzo.papyrus.lock.LockScreen
+import io.github.andrearandazzo.papyrus.ui.components.LocalAppLocked
 
 /**
  * Shows [content] edge to edge in the Papyrus theme, following the theme chosen in Settings.
@@ -47,7 +49,9 @@ fun ComponentActivity.setPapyrusContent(content: @Composable () -> Unit) {
         }
         PapyrusTheme(darkTheme = darkTheme, palette = palette) {
             // The screens stay composed under the lock, so unlocking returns exactly where the user was.
-            Box(if (locked) Modifier.clearAndSetSemantics {} else Modifier) { content() }
+            CompositionLocalProvider(LocalAppLocked provides locked) {
+                Box(if (locked) Modifier.clearAndSetSemantics {} else Modifier) { content() }
+            }
             if (locked) LockScreen(onUnlock = appLock::unlock)
         }
     }

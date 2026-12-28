@@ -7,6 +7,7 @@ import androidx.lifecycle.lifecycleScope
 import androidx.room.Room
 import androidx.room.RoomDatabase
 import androidx.sqlite.db.SupportSQLiteDatabase
+import io.github.andrearandazzo.papyrus.bulk.BulkImport
 import io.github.andrearandazzo.papyrus.data.CategoryRepository
 import io.github.andrearandazzo.papyrus.data.DocumentRepository
 import io.github.andrearandazzo.papyrus.data.PapyrusDatabase
@@ -36,7 +37,7 @@ class PapyrusApp : Application() {
         DocumentRepository(this, database.documentDao(), database.attachmentDao(), database.documentTextDao())
     }
     val categoryRepository by lazy { CategoryRepository(database) }
-    val thumbnails by lazy { ThumbnailLoader(documentRepository) }
+    val thumbnails by lazy { ThumbnailLoader(this, documentRepository) }
     val backupManager by lazy { BackupManager(this, database, documentRepository) }
     val preferences by lazy { UserPreferences(this) }
     val documentTexts by lazy { database.documentTextDao() }
@@ -44,6 +45,9 @@ class PapyrusApp : Application() {
 
     /** Lives as long as the app process: background work that isn't tied to a screen. */
     private val appScope = CoroutineScope(SupervisorJob() + Dispatchers.Default)
+
+    /** The import of a folder or of many files, if one is going on. It outlives the screen showing it. */
+    val bulkImport by lazy { BulkImport(this, documentRepository, categoryRepository, appScope) }
     lateinit var appLock: AppLock
         private set
 

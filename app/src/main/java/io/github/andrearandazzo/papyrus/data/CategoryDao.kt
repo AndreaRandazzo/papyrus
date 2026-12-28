@@ -24,6 +24,9 @@ interface CategoryDao {
     @Delete
     suspend fun delete(category: Category)
 
+    @Query("SELECT COUNT(*) FROM documents WHERE categoryId = :id")
+    suspend fun countDocuments(id: Long): Int
+
     /** Null means "No category". */
     @Query("UPDATE documents SET categoryId = :to WHERE categoryId = :from")
     suspend fun moveDocuments(from: Long, to: Long?)

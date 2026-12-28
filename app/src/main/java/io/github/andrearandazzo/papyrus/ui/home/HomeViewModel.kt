@@ -11,6 +11,7 @@ import androidx.lifecycle.viewModelScope
 import androidx.lifecycle.viewmodel.initializer
 import androidx.lifecycle.viewmodel.viewModelFactory
 import io.github.andrearandazzo.papyrus.PapyrusApp
+import io.github.andrearandazzo.papyrus.bulk.BulkImport
 import io.github.andrearandazzo.papyrus.data.Category
 import io.github.andrearandazzo.papyrus.data.CategoryRepository
 import io.github.andrearandazzo.papyrus.data.CategoryTree
@@ -23,6 +24,8 @@ import io.github.andrearandazzo.papyrus.data.ImportResult
 import io.github.andrearandazzo.papyrus.data.LibraryView
 import io.github.andrearandazzo.papyrus.data.UserPreferences
 import io.github.andrearandazzo.papyrus.text.ReadingProgress
+import java.io.File
+import java.time.LocalDate
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.flow.Flow
@@ -38,8 +41,6 @@ import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.flow.updateAndGet
 import kotlinx.coroutines.launch
-import java.io.File
-import java.time.LocalDate
 
 data class HomeState(
     /** Documents matching [filter], in its sort order. */
@@ -83,6 +84,7 @@ class HomeViewModel(
     documentTexts: DocumentTextDao,
     /** Documents being read in the background, or null: until they are, searches can miss them. */
     val readingProgress: StateFlow<ReadingProgress?>,
+    val bulkImport: BulkImport,
 ) : ViewModel() {
 
     /** List, grid or folders; remembered across app restarts. */
@@ -257,6 +259,7 @@ class HomeViewModel(
                     app.preferences,
                     app.documentTexts,
                     app.textReader.progress,
+                    app.bulkImport,
                 )
             }
         }

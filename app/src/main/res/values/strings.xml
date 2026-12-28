@@ -439,4 +439,148 @@
     <string name="starter_car">Car</string>
     <string name="starter_work">Work</string>
     <string name="starter_finance">Finance</string>
+
+    <!-- Importing a folder or many files -->
+    <string name="import_folder">Import a folder</string>
+    <string name="import_folder_body">With its sub-folders. In Download, choose a folder inside it: Android doesn’t allow Download itself.</string>
+    <string name="import_reading_folder">Reading the folder</string>
+    <string name="import_reading_files">Reading the files</string>
+    <string name="import_found">Found %1$s in %2$s…</string>
+    <string name="import_checking">Looking for duplicates: %1$d of %2$d</string>
+    <string name="import_only_reading">Papyrus is only reading. Nothing has been copied.</string>
+    <string name="import_empty_title">This folder is empty</string>
+    <string name="import_empty_body">No files were found in this folder or its sub-folders.</string>
+    <string name="import_unreadable_title">This folder can’t be read</string>
+    <string name="import_unreadable_body">It may have been moved, or the app it belongs to doesn’t answer.</string>
+    <string name="import_choose_another">Choose another folder</string>
+    <string name="import_folders_title">Folders to categories</string>
+    <string name="import_step_folders">Step 1 of 2 · Folders</string>
+    <string name="import_folders_headline">Choose where files go</string>
+    <string name="import_folders_body">Tap a folder to change its category. Nothing has been copied yet.</string>
+    <string name="import_include_root">Make “%1$s” a category too</string>
+    <string name="import_new">New</string>
+    <string name="import_existing">Already in Papyrus</string>
+    <string name="import_skipped">Skipped</string>
+    <string name="import_continue">Continue</string>
+    <string name="import_change_category">Change category</string>
+    <string name="import_change_category_body">For the files in “%1$s”. Its sub-folders go inside it.</string>
+    <string name="import_rename_new">Rename the new category</string>
+    <string name="import_into_parent">Put the files in “%1$s” instead</string>
+    <string name="import_use_folder_name">Use the folder’s name</string>
+    <string name="import_skip_folder">Skip this folder</string>
+    <string name="import_review_title">Review files</string>
+    <string name="import_step_review">Step 2 of 2 · Files</string>
+    <string name="import_loose_review">Before importing</string>
+    <string name="import_review_headline">Check before copying</string>
+    <string name="import_review_body">Tap a file to change its title or category. Hold it to select several.</string>
+    <string name="import_filter_duplicates">Duplicates</string>
+    <string name="import_filter_unsupported">Not supported</string>
+    <string name="import_duplicates_note">Duplicates are left out. Tick one to import it anyway.</string>
+    <string name="import_unsupported_note">Papyrus imports PDF, Word files and photos. These files stay where they are.</string>
+    <string name="import_unsupported">Not supported</string>
+    <string name="import_already_there">Already in Papyrus: %1$s</string>
+    <string name="import_same_as">Same as %1$s</string>
+    <string name="import_accept">Accept</string>
+    <string name="import_accept_all">Accept all</string>
+    <string name="import_select">Select</string>
+    <string name="import_select_all">Select all</string>
+    <string name="import_exclude">Leave out</string>
+    <string name="import_include">Include</string>
+    <string name="import_include_file">Import %1$s</string>
+    <string name="import_search">Search files</string>
+    <string name="import_no_files_here">No files here.</string>
+    <string name="import_originals_stay">Papyrus makes copies: the originals stay in place</string>
+    <string name="import_no_space_title">Not enough free space</string>
+    <string name="import_no_space_body">Papyrus needs room for the copies. Nothing has been copied.</string>
+    <string name="import_space_needed">Space needed</string>
+    <string name="import_space_available">Available</string>
+    <string name="import_free_up">Free up %1$s, or go back and choose fewer files.</string>
+    <string name="import_review_selection">Review files</string>
+    <string name="import_running_title">Importing</string>
+    <string name="import_running_headline">Copying your documents</string>
+    <string name="import_originals_safe">The originals are unchanged.</string>
+    <string name="import_progress">%1$d of %2$d</string>
+    <string name="import_percent">%1$d%%</string>
+    <string name="import_can_leave">You can leave this screen, but don’t close Papyrus. If it stops, import the folder again: what’s already in is skipped.</string>
+    <string name="import_stay">Keep this screen open until it’s done.</string>
+    <string name="import_back_to_library">Back to Library</string>
+    <string name="import_cancel">Cancel import</string>
+    <string name="import_cancelling">Finishing this file…</string>
+    <string name="import_cancelled">Import cancelled</string>
+    <string name="import_cancelled_body">Keep the copies made so far, or undo this import. Either way, the originals stay where they are.</string>
+    <string name="import_keep">Keep them</string>
+    <string name="import_undo">Undo import</string>
+    <string name="import_undo_title">Undo this import?</string>
+    <string name="import_undoing">Removing the copies…</string>
+    <string name="import_undone">Import undone</string>
+    <string name="import_summary_title">Import summary</string>
+    <string name="import_complete">Import complete</string>
+    <string name="import_nothing_added">Nothing was added</string>
+    <string name="import_deleting_originals">Deleting the originals…</string>
+    <string name="import_row_imported">Imported</string>
+    <string name="import_row_duplicates">Duplicates skipped</string>
+    <string name="import_row_unsupported">Not supported</string>
+    <string name="import_row_left_out">Left out by you</string>
+    <string name="import_row_failed">Failed</string>
+    <string name="import_to_retry">Files to retry</string>
+    <string name="import_retry">Retry</string>
+    <string name="import_retry_all">Retry all</string>
+    <string name="import_failed_gone">The original is no longer available.</string>
+    <string name="import_failed_space">There’s no more free space.</string>
+    <string name="import_failed_unreadable">The file couldn’t be read.</string>
+    <string name="import_go_to_library">Go to Library</string>
+    <string name="import_done_button">Done</string>
+    <string name="import_leave_title">Leave the import?</string>
+    <string name="import_leave_body">Nothing has been copied. Your choices here will be lost.</string>
+    <string name="import_leave">Leave</string>
+    <string name="import_keep_going">Stay</string>
+    <string name="import_bar_running">Importing: %1$d of %2$d</string>
+    <plurals name="import_files">
+        <item quantity="one">%d file</item>
+        <item quantity="other">%d files</item>
+    </plurals>
+    <plurals name="import_folders">
+        <item quantity="one">%d folder</item>
+        <item quantity="other">%d folders</item>
+    </plurals>
+    <plurals name="import_new_categories">
+        <item quantity="one">%d new category</item>
+        <item quantity="other">%d new categories</item>
+    </plurals>
+    <plurals name="import_root_files">
+        <item quantity="one">%1$d file outside the sub-folders → %2$s</item>
+        <item quantity="other">%1$d files outside the sub-folders → %2$s</item>
+    </plurals>
+    <plurals name="import_unreadable_folders">
+        <item quantity="one">%d folder couldn’t be read.</item>
+        <item quantity="other">%d folders couldn’t be read.</item>
+    </plurals>
+    <plurals name="import_suggestions">
+        <item quantity="one">%d suggestion</item>
+        <item quantity="other">%d suggestions</item>
+    </plurals>
+    <plurals name="import_selected">
+        <item quantity="one">%d selected</item>
+        <item quantity="other">%d selected</item>
+    </plurals>
+    <plurals name="import_start">
+        <item quantity="one">Import %d file</item>
+        <item quantity="other">Import %d files</item>
+    </plurals>
+    <plurals name="import_imported">
+        <item quantity="one">%d imported</item>
+        <item quantity="other">%d imported</item>
+    </plurals>
+    <plurals name="import_undo_body">
+        <item quantity="one">The document it added is removed from Papyrus, and so are its new categories if they end up empty. The original stays where it is.</item>
+        <item quantity="other">The %d documents it added are removed from Papyrus, and so are its new categories if they end up empty. The originals stay where they are.</item>
+    </plurals>
+    <plurals name="import_bar_done">
+        <item quantity="one">Import finished: %d document added</item>
+        <item quantity="other">Import finished: %d documents added</item>
+    </plurals>
+    <string name="import_shared_running">Files shared from another app are being imported. Try again when it’s done.</string>
+    <string name="import_replace_title">Close the other import?</string>
+    <string name="import_replace_body">Files shared from another app are waiting to be reviewed. Importing a folder closes that import; nothing has been lost from your phone.</string>
+    <string name="import_replace">Import a folder</string>
 </resources>

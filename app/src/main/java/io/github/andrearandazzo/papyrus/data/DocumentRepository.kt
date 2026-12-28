@@ -86,7 +86,7 @@ class DocumentRepository(
      * True if the file behind [uri] can be deleted by Papyrus: files picked with the system file
      * picker usually can; files shared from another app (e.g. WhatsApp) can't.
      */
-    private suspend fun canDeleteOriginal(uri: Uri): Boolean = withContext(Dispatchers.IO) {
+    suspend fun canDeleteOriginal(uri: Uri): Boolean = withContext(Dispatchers.IO) {
         if (!DocumentsContract.isDocumentUri(context, uri)) return@withContext false
         try {
             context.contentResolver.query(uri, arrayOf(DocumentsContract.Document.COLUMN_FLAGS), null, null, null)
@@ -117,11 +117,18 @@ class DocumentRepository(
      * Copies the file behind [uri] into private storage and records it in [categoryId].
      * The copy means the document survives even if the original is deleted.
      */
-    suspend fun import(uri: Uri, categoryId: Long?): Document = withContext(Dispatchers.IO) {
-        val copy = copyIn(uri)
+    suspend fun import(
+        uri: Uri,
+        categoryId: Long?,
+        /** null means the file's name. */
+        title: String? = null,
+        /** null means what the app that provides the file says. */
+        mimeType: String? = null,
+    ): Document = withContext(Dispatchers.IO) {
+        val copy = copyIn(uri, mimeType)
         try {
             val document = Document(
-                title = copy.name.substringBeforeLast('.').ifBlank { copy.name },
+                title = title ?: copy.name.substringBeforeLast('.').ifBlank { copy.name },
                 fileName = copy.file.name,
                 mimeType = copy.mimeType,
                 sizeBytes = copy.size,
@@ -139,10 +146,10 @@ class DocumentRepository(
     /** A file copied into storage from another app, before it's recorded. */
     private class Copy(val file: File, val name: String, val mimeType: String, val size: Long)
 
-    private suspend fun copyIn(uri: Uri): Copy = withContext(Dispatchers.IO) {
+    private suspend fun copyIn(uri: Uri, knownType: String? = null): Copy = withContext(Dispatchers.IO) {
         val resolver = context.contentResolver
         val displayName = displayName(uri)
-        val mimeType = resolver.getType(uri) ?: "application/octet-stream"
+        val mimeType = knownType ?: resolver.getType(uri) ?: "application/octet-stream"
         val extension = displayName.substringAfterLast('.', missingDelimiterValue = "")
             .ifEmpty { MimeTypeMap.getSingleton().getExtensionFromMimeType(mimeType).orEmpty() }
         val target = newStorageFile(extension)
