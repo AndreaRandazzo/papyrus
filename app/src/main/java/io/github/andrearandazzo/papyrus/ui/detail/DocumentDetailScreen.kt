@@ -91,6 +91,7 @@ import io.github.andrearandazzo.papyrus.ui.components.categoryStyle
 import io.github.andrearandazzo.papyrus.ui.formatInstantDate
 import io.github.andrearandazzo.papyrus.ui.highlighted
 import io.github.andrearandazzo.papyrus.ui.home.label
+import io.github.andrearandazzo.papyrus.ui.isPast
 import io.github.andrearandazzo.papyrus.ui.rememberPreview
 import io.github.andrearandazzo.papyrus.ui.toUtcMillis
 import io.github.andrearandazzo.papyrus.ui.utcDay
@@ -112,6 +113,7 @@ fun DocumentDetailScreen(
     val snackbarHostState = remember { SnackbarHostState() }
     var confirmDelete by remember { mutableStateOf(false) }
     val noAppMessage = stringResource(R.string.no_app_to_open)
+    val noCalendarMessage = stringResource(R.string.no_calendar_app)
     val resources = LocalResources.current
     val attachments by viewModel.attachments.collectAsStateWithLifecycle()
     var removing by remember { mutableStateOf<Attachment?>(null) }
@@ -164,6 +166,17 @@ fun DocumentDetailScreen(
         }
     }
 
+    val addToCalendar: () -> Unit = {
+        // What's in the form, saved or not: it's what the user is looking at.
+        val expiry = form?.expiresAt
+        if (expiry != null) {
+            val title = resources.getString(R.string.calendar_event_title, form.title.trim())
+            if (!DocumentIntents.addToCalendar(context, title, expiry)) {
+                scope.launch { snackbarHostState.showSnackbar(noCalendarMessage) }
+            }
+        }
+    }
+
     Scaffold(
         topBar = {
             TopAppBar(
@@ -202,6 +215,7 @@ fun DocumentDetailScreen(
                     onEdit = viewModel::edit,
                     onOpen = open,
                     onShare = share,
+                    onAddToCalendar = addToCalendar,
                 )
                 AttachmentsSection(
                     attachments = attachments,
@@ -336,6 +350,7 @@ private fun DocumentForm(
     onEdit: ((DocumentForm) -> DocumentForm) -> Unit,
     onOpen: () -> Unit,
     onShare: () -> Unit,
+    onAddToCalendar: () -> Unit,
 ) {
     val context = LocalContext.current
     Column(
@@ -390,6 +405,14 @@ private fun DocumentForm(
             onDateChange = { date -> onEdit { it.copy(expiresAt = date?.toUtcMillis()) } },
             modifier = Modifier.fillMaxWidth(),
         )
+        // A date already past has nothing left to remind of.
+        if (form.isValid && form.expiresAt != null && !isPast(form.expiresAt)) {
+            TextButton(onClick = onAddToCalendar) {
+                SymbolIcon(R.drawable.ic_event_upcoming, contentDescription = null, modifier = Modifier.size(20.dp))
+                Spacer(Modifier.width(8.dp))
+                Text(stringResource(R.string.add_to_calendar))
+            }
+        }
 
         Text(
             listOf(

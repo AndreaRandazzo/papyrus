@@ -135,6 +135,9 @@
     <string name="no_category">Nessuna categoria</string>
     <string name="note">Nota</string>
     <string name="expiry_date">Data di scadenza</string>
+    <string name="add_to_calendar">Aggiungi al calendario</string>
+    <string name="calendar_event_title">Scadenza: %s</string>
+    <string name="no_calendar_app">Nessuna app calendario su questo telefono</string>
     <string name="no_expiry">Nessuna</string>
     <string name="remove">Rimuovi</string>
     <string name="added_on">Aggiunto il %s</string>

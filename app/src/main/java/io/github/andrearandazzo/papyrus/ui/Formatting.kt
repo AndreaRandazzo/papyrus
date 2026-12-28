@@ -26,6 +26,13 @@ fun isPast(utcMidnightMillis: Long): Boolean = utcDay(utcMidnightMillis).isBefor
 /** Days from today until the given day: 0 today, negative once past. */
 fun daysUntil(utcMidnightMillis: Long): Long = ChronoUnit.DAYS.between(LocalDate.now(), utcDay(utcMidnightMillis))
 
+/**
+ * Noon of [day] in the phone's time zone, for calendar apps. Most take the day from the local time,
+ * some from UTC: midnight would land on the day before for one or the other, noon is right for both.
+ */
+fun localNoon(day: LocalDate, zone: ZoneId = ZoneId.systemDefault()): Long =
+    day.atTime(12, 0).atZone(zone).toInstant().toEpochMilli()
+
 fun utcDay(millis: Long): LocalDate = Instant.ofEpochMilli(millis).atZone(ZoneOffset.UTC).toLocalDate()
 
 fun LocalDate.toUtcMillis(): Long = atStartOfDay(ZoneOffset.UTC).toInstant().toEpochMilli()
