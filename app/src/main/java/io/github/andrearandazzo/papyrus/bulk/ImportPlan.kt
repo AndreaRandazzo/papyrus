@@ -108,7 +108,7 @@ class ImportPlan(val choices: ImportChoices, existing: List<Category>) {
     val files: List<PlannedFile> = buildList {
         val seen = HashMap<String, String>()
         for (file in choices.files) {
-            val target = file.folderId?.let(targets::get) ?: FolderTarget(false, valid(choices.looseCategoryId))
+            val target = file.folderId?.let(targets::get) ?: FolderTarget(false, choices.looseCategoryId?.takeIf(::exists))
             if (target.skipped) continue
             val edit = choices.edits[file.id] ?: FileEdit()
             val sameAs = file.contentHash?.let(seen::get)
@@ -119,7 +119,12 @@ class ImportPlan(val choices: ImportChoices, existing: List<Category>) {
                 PlannedFile(
                     file = file,
                     title = edit.title ?: titleOf(file.name),
-                    categoryId = if (edit.moved && (edit.categoryId == null || exists(edit.categoryId))) edit.categoryId else target.categoryId,
+                    categoryId = when {
+                        !edit.moved -> target.categoryId
+                        edit.categoryId == null -> null
+                        // The category is gone: back to where the folder goes.
+                        else -> categoryOf(edit.categoryId) ?: target.categoryId
+                    },
                     included = included,
                     sameAs = sameAs,
                 ),
@@ -158,8 +163,6 @@ class ImportPlan(val choices: ImportChoices, existing: List<Category>) {
 
     private fun exists(id: Long) = id in realById || id in planned
 
-    private fun valid(id: Long?): Long? = id?.takeIf(::exists)
-
     private fun resolve(folder: ImportFolder): FolderTarget = targets[folder.id] ?: run {
         val parent = folder.parentId?.let(folderById::get)?.let(::resolve) ?: FolderTarget(false, null)
         val choice = choices.folderChoices[folder.id] ?: defaultChoice(folder)
@@ -184,7 +187,10 @@ class ImportPlan(val choices: ImportChoices, existing: List<Category>) {
         if (parent.skipped || name.isBlank()) parent
         else FolderTarget(false, findOrPlan(plannedIdOf(folder), name, icon, parent.categoryId))
 
-    /** [id] once it's in [tree]; null if it can't be. */
+    /**
+     * The category [id] stands for in [tree]: itself, or the one with the same name in the same place
+     * that it became part of. Null if it's gone.
+     */
     private fun categoryOf(id: Long): Long? {
         if (exists(id)) return id
         addedById[id]?.let { category ->
@@ -194,8 +200,11 @@ class ImportPlan(val choices: ImportChoices, existing: List<Category>) {
         val folder = folderById[(FIRST_FOLDER_ID - id).toInt()] ?: return null
         val path = generateSequence(folder) { it.parentId?.let(folderById::get) }
         if (path.any { it.id in resolvingFolders }) return null
-        resolve(folder)
-        return id.takeIf(::exists)
+        val target = resolve(folder)
+        val choice = choices.folderChoices[folder.id] ?: defaultChoice(folder)
+        // Sent elsewhere or skipped, the folder has no category of its own any more.
+        val hasOwn = choice == FolderChoice.AsFolder || choice is FolderChoice.Named
+        return if (exists(id)) id else target.categoryId.takeIf { hasOwn && !target.skipped }
     }
 
     private fun findOrPlan(id: Long, name: String, icon: String?, parentId: Long?): Long =

@@ -60,8 +60,8 @@ class ShareActivity : PapyrusActivity() {
 
     private val viewModel: ShareViewModel by viewModels { ShareViewModel.factory(sharedUris(intent)) }
 
-    /** Showing the review of many files instead of the simple share screen. */
-    private var reviewing = false
+    /** The import being reviewed here, instead of the simple share screen; null for the latter. */
+    private var reviewId: Long? = null
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -72,11 +72,15 @@ class ShareActivity : PapyrusActivity() {
         }
         syncStarterCategories()
         val importer = (application as PapyrusApp).bulkImport
-        // Many files get the same review as in the app. After rotating, it's the one already open.
-        reviewing = savedInstanceState?.getBoolean(REVIEWING) ?: (sharedUris(intent).size >= REVIEW_FROM_FILES && !importer.isBusy)
-        if (reviewing) {
-            if (savedInstanceState == null) importer.startFiles(sharedUris(intent), categoryId = null, shared = true)
-            setPapyrusContent { Surface { ImportScreen(onClose = ::finish, onChooseFolder = {}) } }
+        // Many files get the same review as in the app, unless there's an import already: another
+        // app never takes its place. After rotating, it's the one already open.
+        reviewId = when {
+            savedInstanceState != null -> savedInstanceState.getLong(REVIEW_ID).takeIf { it != 0L }
+            sharedUris(intent).size < REVIEW_FROM_FILES || importer.session.value != null -> null
+            else -> importer.startFiles(sharedUris(intent), categoryId = null, shared = true)
+        }
+        if (reviewId != null) {
+            setPapyrusContent { Surface { ImportScreen(onClose = ::finish, onChooseFolder = {}, sharedId = reviewId) } }
             return
         }
         setPapyrusContent {
@@ -89,17 +93,12 @@ class ShareActivity : PapyrusActivity() {
 
     override fun onSaveInstanceState(outState: Bundle) {
         super.onSaveInstanceState(outState)
-        outState.putBoolean(REVIEWING, reviewing)
+        outState.putLong(REVIEW_ID, reviewId ?: 0)
     }
 
     override fun onDestroy() {
         super.onDestroy()
-        // Closed from outside: the shared files can't be read any more.
-        val importer = (application as PapyrusApp).bulkImport
-        if (reviewing && isFinishing && importer.session.value?.shared == true) {
-            importer.cancel()
-            importer.close()
-        }
+        if (isFinishing) reviewId?.let { (application as PapyrusApp).bulkImport.abandon(it) }
     }
 
     private fun ImportResult.message(): String =
@@ -107,7 +106,7 @@ class ShareActivity : PapyrusActivity() {
         else resources.getQuantityString(R.plurals.import_failed, failed, failed)
 
     private companion object {
-        const val REVIEWING = "reviewing"
+        const val REVIEW_ID = "reviewId"
 
         /** The files of a SEND or SEND_MULTIPLE intent; text-only shares have none. */
         fun sharedUris(intent: Intent): List<Uri> = when (intent.action) {

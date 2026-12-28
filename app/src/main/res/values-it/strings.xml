@@ -614,4 +614,8 @@
         <item quantity="many">Importazione finita: %d documenti aggiunti</item>
         <item quantity="other">Importazione finita: %d documenti aggiunti</item>
     </plurals>
+    <string name="import_shared_running">È in corso l’importazione di file condivisi da un’altra app. Riprova quando ha finito.</string>
+    <string name="import_replace_title">Chiudere l’altra importazione?</string>
+    <string name="import_replace_body">Ci sono file condivisi da un’altra app in attesa di controllo. Importando una cartella quell’importazione si chiude; i file restano sul telefono.</string>
+    <string name="import_replace">Importa una cartella</string>
 </resources>

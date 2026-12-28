@@ -106,23 +106,32 @@ class ImportReader(private val context: Context, private val documents: Document
     suspend fun findDuplicates(files: List<ImportFile>, onProgress: (done: Int, total: Int) -> Unit): List<ImportFile> = withContext(Dispatchers.IO) {
         val library = documents.all().groupBy { it.sizeBytes }
         val libraryHashes = HashMap<Long, String?>()
-        val sizes = files.groupingBy { it.sizeBytes }.eachCount()
-        // Some apps don't say a file's size: reading it is the only way to know.
-        val sizeUnknown = files.any { it.supported && it.sizeBytes <= 0 }
-        fun needsReading(file: ImportFile) = file.supported &&
-            (file.sizeBytes <= 0 || sizeUnknown || file.sizeBytes in library || sizes.getValue(file.sizeBytes) > 1)
-
-        val total = files.count(::needsReading)
         var done = 0
-        files.map { file ->
-            if (!needsReading(file)) return@map file
+        var total = files.count { it.supported && it.sizeBytes <= 0 }
+
+        suspend fun read(file: ImportFile): ImportFile {
             coroutineContext.ensureActive()
             val (hash, size) = hash { resolver.openInputStream(Uri.parse(file.uri)) } ?: (null to file.sizeBytes)
-            val same = if (hash == null) null else library[size]?.firstOrNull { document ->
-                libraryHashes.getOrPut(document.id) { hash { documents.fileOf(document).inputStream() }?.first } == hash
-            }
             onProgress(++done, total)
-            file.copy(contentHash = hash, sizeBytes = size, inLibrary = same?.title)
+            return file.copy(contentHash = hash, sizeBytes = size)
+        }
+
+        // Some apps don't say a file's size: reading it is the only way to know. Once they're all
+        // known, only files as big as another one can be equal to it.
+        val sized = files.map { if (it.supported && it.sizeBytes <= 0) read(it) else it }
+        val sizes = sized.filter { it.supported }.groupingBy { it.sizeBytes }.eachCount()
+        fun couldBeEqual(file: ImportFile) = file.supported && (file.sizeBytes in library || sizes.getValue(file.sizeBytes) > 1)
+        total += sized.count { it.contentHash == null && it.sizeBytes > 0 && couldBeEqual(it) }
+
+        sized.map { file ->
+            if (!couldBeEqual(file)) return@map file
+            val known = if (file.contentHash == null && file.sizeBytes > 0) read(file) else file
+            val same = known.contentHash?.let { hash ->
+                library[known.sizeBytes]?.firstOrNull { document ->
+                    libraryHashes.getOrPut(document.id) { hash { documents.fileOf(document).inputStream() }?.first } == hash
+                }
+            }
+            known.copy(inLibrary = same?.title)
         }
     }
 

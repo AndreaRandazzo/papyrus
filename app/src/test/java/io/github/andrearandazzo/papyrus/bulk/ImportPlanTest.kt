@@ -167,4 +167,32 @@ class ImportPlanTest {
         assertEquals("_.pdf", ImportPlan.titleOf("_.pdf"))
         assertFalse(ImportPlan.titleOf("x").isEmpty())
     }
+
+    @Test
+    fun filesFollowACategoryThatJoinsAnotherWithTheSameName() {
+        val id = ImportPlan.FIRST_ADDED_ID
+        val moved = mapOf(1 to FileEdit(moved = true, categoryId = id))
+        // "Utenze" made in the picker, then a folder is renamed to the same.
+        val plan = plan(mapOf(6 to FolderChoice.Into(null), 4 to FolderChoice.Named("utenze", null)), listOf(Category(id, "Utenze")), moved)
+        assertEquals("utenze", plan.tree.pathName(plan.files[1].categoryId))
+        // Or made for real meanwhile.
+        val real = ImportPlan(ImportChoices(folders, files, added = listOf(Category(id, "Utenze")), edits = moved), existing + Category(9, "Utenze"))
+        assertEquals(9L, real.files[1].categoryId)
+        // The same for the category of a folder.
+        val unicredit = plan().plannedIdOf(folders[3])
+        val joined = ImportPlan(ImportChoices(folders, files, edits = mapOf(0 to FileEdit(moved = true, categoryId = unicredit))), existing + Category(9, "Unicredit", parentId = 1))
+        assertEquals(9L, joined.files[0].categoryId)
+    }
+
+    @Test
+    fun onlyOriginalsWithACopyInPapyrusCanBeDeleted() {
+        val planned = loose(*Array(4) { file(it, "$it.pdf").copy(canDelete = it != 3) }).files.associateBy { it.file.id }
+        val outcome = ImportOutcome(planned = planned, imported = (0..3).associateWith { ImportedCopy(it + 10L, "copy$it") })
+        fun document(id: Long, fileName: String) =
+            io.github.andrearandazzo.papyrus.data.Document(id = id, title = "", fileName = fileName, mimeType = pdf, sizeBytes = 1, importedAt = 0)
+        // 1 was deleted from Papyrus, 2 had its file replaced, 3 can't be deleted by its app.
+        val now = listOf(document(10, "copy0"), document(12, "other"), document(13, "copy3"))
+        assertEquals(listOf("content://0"), outcome.deletableOriginals(now))
+        assertTrue(outcome.copy(originalsDeleted = 1 to 0).deletableOriginals(now).isEmpty())
+    }
 }

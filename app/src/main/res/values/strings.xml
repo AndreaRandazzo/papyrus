@@ -579,4 +579,8 @@
         <item quantity="one">Import finished: %d document added</item>
         <item quantity="other">Import finished: %d documents added</item>
     </plurals>
+    <string name="import_shared_running">Files shared from another app are being imported. Try again when it’s done.</string>
+    <string name="import_replace_title">Close the other import?</string>
+    <string name="import_replace_body">Files shared from another app are waiting to be reviewed. Importing a folder closes that import; nothing has been lost from your phone.</string>
+    <string name="import_replace">Import a folder</string>
 </resources>

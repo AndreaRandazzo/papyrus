@@ -39,9 +39,7 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
-import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.FilledTonalButton
@@ -52,7 +50,6 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.SnackbarDuration
 import androidx.compose.material3.SnackbarHost
@@ -112,6 +109,9 @@ import io.github.andrearandazzo.papyrus.text.ReadingProgress
 import io.github.andrearandazzo.papyrus.ui.DocumentIntents
 import io.github.andrearandazzo.papyrus.ui.DocumentTile
 import io.github.andrearandazzo.papyrus.ui.bulk.REVIEW_FROM_FILES
+import io.github.andrearandazzo.papyrus.ui.components.AlertDialog
+import io.github.andrearandazzo.papyrus.ui.components.DropdownMenu
+import io.github.andrearandazzo.papyrus.ui.components.ModalBottomSheet
 import io.github.andrearandazzo.papyrus.ui.components.PaperIllustration
 import io.github.andrearandazzo.papyrus.ui.components.PrivacyNote
 import io.github.andrearandazzo.papyrus.ui.components.SectionLabel
@@ -167,7 +167,7 @@ fun HomeScreen(
 
     // The system picker needs no storage permission: the user chooses exactly what we can read.
     val picker = rememberLauncherForActivityResult(ActivityResultContracts.OpenMultipleDocuments()) { uris ->
-        if (uris.size >= REVIEW_FROM_FILES && !viewModel.bulkImport.isBusy) {
+        if (uris.size >= REVIEW_FROM_FILES && viewModel.bulkImport.canStart) {
             viewModel.bulkImport.startFiles(uris, viewModel.targetCategoryId, shared = false)
             onOpenImport()
         } else {
@@ -182,16 +182,22 @@ fun HomeScreen(
     }
     val importRuns by viewModel.bulkImport.finishedRuns.collectAsStateWithLifecycle()
     val importSession by viewModel.bulkImport.session.collectAsStateWithLifecycle()
-    val importFolder = {
-        // One import at a time: while one is running, this shows it.
-        if (viewModel.bulkImport.isBusy) {
-            onOpenImport()
-        } else {
-            try {
-                folderPicker.launch(null)
-            } catch (e: ActivityNotFoundException) {
-                scope.launch { snackbarHostState.showSnackbar(noAppMessage) }
-            }
+    var askToReplaceImport by rememberSaveable { mutableStateOf(false) }
+    val pickFolder = {
+        try {
+            folderPicker.launch(null)
+        } catch (e: ActivityNotFoundException) {
+            scope.launch { snackbarHostState.showSnackbar(noAppMessage) }
+        }
+    }
+    val sharedImportRunning = stringResource(R.string.import_shared_running)
+    // One import at a time: the app's own is shown, one shared by another app has its own screen.
+    val importFolder: () -> Unit = {
+        when {
+            viewModel.bulkImport.canStart -> pickFolder()
+            importSession?.shared != true -> onOpenImport()
+            viewModel.bulkImport.isBusy -> scope.launch { snackbarHostState.showSnackbar(sharedImportRunning) }
+            else -> askToReplaceImport = true
         }
     }
     val pickFiles = { picker.launch(DocumentIntents.IMPORTABLE_TYPES) }
@@ -347,6 +353,20 @@ fun HomeScreen(
             onPickFiles = { showAddMenu = false; pickFiles() },
             onPickFolder = { showAddMenu = false; importFolder() },
             onDismiss = { showAddMenu = false },
+        )
+    }
+
+    if (askToReplaceImport) {
+        AlertDialog(
+            onDismissRequest = { askToReplaceImport = false },
+            title = { Text(stringResource(R.string.import_replace_title)) },
+            text = { Text(stringResource(R.string.import_replace_body)) },
+            confirmButton = {
+                Button(onClick = { askToReplaceImport = false; pickFolder() }) { Text(stringResource(R.string.import_replace)) }
+            },
+            dismissButton = {
+                TextButton(onClick = { askToReplaceImport = false }) { Text(stringResource(android.R.string.cancel)) }
+            },
         )
     }
 

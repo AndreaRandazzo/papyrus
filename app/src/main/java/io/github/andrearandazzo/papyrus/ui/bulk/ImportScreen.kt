@@ -21,7 +21,6 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.ExperimentalMaterial3Api
@@ -40,6 +39,7 @@ import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
@@ -63,6 +63,7 @@ import io.github.andrearandazzo.papyrus.bulk.ImportFailure
 import io.github.andrearandazzo.papyrus.bulk.ImportOutcome
 import io.github.andrearandazzo.papyrus.bulk.ImportSession
 import io.github.andrearandazzo.papyrus.bulk.ImportStep
+import io.github.andrearandazzo.papyrus.ui.components.AlertDialog
 import io.github.andrearandazzo.papyrus.ui.components.PaperIllustration
 import io.github.andrearandazzo.papyrus.ui.components.PrivacyNote
 import io.github.andrearandazzo.papyrus.ui.components.SymbolIcon
@@ -73,11 +74,14 @@ const val REVIEW_FROM_FILES = 5
 /**
  * Every step of importing a folder or many files; which one is up to [BulkImport], so leaving and
  * coming back finds it where it was. [onClose] leaves the screen, also when there's nothing to show.
+ *
+ * Shows only its own import: the shared one called [sharedId], or without it the app's own.
  */
 @Composable
-fun ImportScreen(onClose: () -> Unit, onChooseFolder: () -> Unit) {
+fun ImportScreen(onClose: () -> Unit, onChooseFolder: () -> Unit, sharedId: Long? = null) {
     val importer = (LocalContext.current.applicationContext as PapyrusApp).bulkImport
-    val current by importer.session.collectAsStateWithLifecycle()
+    val latest by importer.session.collectAsStateWithLifecycle()
+    val current = latest?.takeIf { if (sharedId == null) !it.shared else it.id == sharedId }
     // No import: it was closed, or Android closed Papyrus meanwhile.
     LaunchedEffect(current == null) { if (current == null) onClose() }
     val session = current ?: return
@@ -399,6 +403,8 @@ private fun Summary(importer: BulkImport, session: ImportSession, onClose: () ->
     var confirmOriginals by rememberSaveable { mutableStateOf(false) }
     val failed = outcome.failed.entries.toList()
     val imported = outcome.imported.size
+    val documents by importer.documentsNow.collectAsStateWithLifecycle(emptyList())
+    val originals = remember(outcome, documents) { outcome.deletableOriginals(documents).size }
 
     Scaffold(
         topBar = { ImportTopBar(stringResource(R.string.import_summary_title), onClose) },
@@ -408,7 +414,7 @@ private fun Summary(importer: BulkImport, session: ImportSession, onClose: () ->
                 if (imported > 0 && outcome.originalsDeleted == null && !outcome.deletingOriginals) {
                     Row(horizontalArrangement = Arrangement.SpaceEvenly, modifier = Modifier.fillMaxWidth()) {
                         TextButton(onClick = { confirmUndo = true }) { Text(stringResource(R.string.import_undo)) }
-                        if (outcome.deletableOriginals.isNotEmpty()) {
+                        if (originals > 0) {
                             TextButton(onClick = { confirmOriginals = true }, colors = dangerColors()) {
                                 Text(stringResource(R.string.delete_originals))
                             }
@@ -439,13 +445,13 @@ private fun Summary(importer: BulkImport, session: ImportSession, onClose: () ->
                             stringResource(if (imported > 0) R.string.import_complete else R.string.import_nothing_added),
                             style = MaterialTheme.typography.titleMedium,
                         )
-                        val originals = outcome.originalsDeleted
+                        val deleted = outcome.originalsDeleted
                         Text(
                             when {
                                 outcome.deletingOriginals -> stringResource(R.string.import_deleting_originals)
-                                originals == null -> stringResource(R.string.import_originals_safe)
-                                originals.second > 0 -> pluralStringResource(R.plurals.originals_not_deleted, originals.second, originals.second)
-                                else -> pluralStringResource(R.plurals.originals_deleted, originals.first, originals.first)
+                                deleted == null -> stringResource(R.string.import_originals_safe)
+                                deleted.second > 0 -> pluralStringResource(R.plurals.originals_not_deleted, deleted.second, deleted.second)
+                                else -> pluralStringResource(R.plurals.originals_deleted, deleted.first, deleted.first)
                             },
                             style = MaterialTheme.typography.bodyMedium,
                         )
@@ -522,7 +528,7 @@ private fun Summary(importer: BulkImport, session: ImportSession, onClose: () ->
         )
     }
     if (confirmOriginals) {
-        val count = outcome.deletableOriginals.size
+        val count = originals
         Confirm(
             title = pluralStringResource(R.plurals.delete_originals_title, count, count),
             body = stringResource(R.string.delete_originals_body),
