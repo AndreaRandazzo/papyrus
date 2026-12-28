@@ -45,6 +45,24 @@ class CategoryTree(val categories: List<Category>) {
     fun findIn(parentId: Long?, name: String, except: Long? = null): Category? =
         childrenOf(parentId).firstOrNull { it.id != except && sameName(it.name, name) }
 
+    /**
+     * Whether [id] can be called [name] where it is. Keeping its name is always fine: older versions
+     * allowed "Università" next to "UNIVERSITÀ", and both must stay editable.
+     */
+    fun canRename(id: Long, name: String): Boolean =
+        name == get(id)?.name || findIn(parentIdOf(id), name, except = id) == null
+
+    /** The tree as a list with each category's depth, showing only what's in the [expanded] ones. */
+    fun visible(expanded: Set<Long>): List<Pair<Category, Int>> = buildList {
+        fun addLevel(parentId: Long?, depth: Int) {
+            for (category in childrenOf(parentId)) {
+                add(category to depth)
+                if (category.id in expanded) addLevel(category.id, depth + 1)
+            }
+        }
+        addLevel(null, 0)
+    }
+
     private fun validParent(category: Category): Long? {
         val seen = mutableSetOf<Long>()
         var above = category.parentId?.let(byId::get)

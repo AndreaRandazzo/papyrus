@@ -2,6 +2,7 @@ package io.github.andrearandazzo.papyrus.data.backup
 
 import io.github.andrearandazzo.papyrus.data.Attachment
 import io.github.andrearandazzo.papyrus.data.Category
+import io.github.andrearandazzo.papyrus.data.CategoryTree
 import io.github.andrearandazzo.papyrus.data.Document
 import io.github.andrearandazzo.papyrus.data.StarterCategories
 import org.json.JSONArray
@@ -22,16 +23,19 @@ object BackupFormat {
 
     /**
      * [attachments] are by document id. Their list and the categories' parentId are fields older
-     * versions of Papyrus don't know: they restore the documents and ignore them (all categories end
-     * up side by side), so the format number stays the same.
+     * versions of Papyrus don't know: they restore the documents and ignore them, so the format
+     * number stays the same. Those versions put all categories side by side and join the ones with
+     * the same name, so a sub-category's "name" is its whole path ("Bank › Cards") and the real one
+     * is in "ownName".
      */
     fun toJson(
         categories: List<Category>,
         documents: List<Document>,
         createdAt: Long,
         attachments: Map<Long, List<Attachment>> = emptyMap(),
-    ): String =
-        JSONObject()
+    ): String {
+        val tree = CategoryTree(categories)
+        return JSONObject()
             .put("app", "Papyrus")
             .put("format", VERSION)
             .put("createdAt", createdAt)
@@ -39,7 +43,8 @@ object BackupFormat {
                 "categories",
                 JSONArray(
                     categories.map {
-                        JSONObject().put("id", it.id).put("name", it.name).put("icon", it.icon ?: JSONObject.NULL)
+                        JSONObject().put("id", it.id).put("name", tree.pathName(it.id)).put("ownName", it.name)
+                            .put("icon", it.icon ?: JSONObject.NULL)
                             .put("starterKey", it.starterKey ?: JSONObject.NULL)
                             .put("parentId", it.parentId ?: JSONObject.NULL)
                     },
@@ -75,6 +80,7 @@ object BackupFormat {
                 ),
             )
             .toString(2)
+    }
 
     /** Throws [InvalidBackupException] if this isn't a backup this version can read. */
     fun parse(json: String): BackupManifest = try {
@@ -85,7 +91,8 @@ object BackupFormat {
         val categories = root.getJSONArray("categories").objects().map {
             BackupCategory(
                 id = it.getLong("id"),
-                name = it.getString("name").trim(),
+                // Backups made before sub-categories existed only have "name".
+                name = it.optString("ownName", it.getString("name")).trim(),
                 // Missing in backups made before icons existed.
                 icon = if (it.isNull("icon")) null else it.getString("icon"),
                 starterKey = when {
@@ -96,6 +103,7 @@ object BackupFormat {
                 },
                 // Missing in backups made before sub-categories existed.
                 parentId = it.optLongOrNull("parentId"),
+                placeKnown = it.has("parentId"),
             )
         }
         val categoryIds = categories.map { it.id }.toSet()
@@ -151,6 +159,8 @@ data class BackupCategory(
     val starterKey: String? = null,
     /** Refers to another [BackupCategory.id]; null at the top level. */
     val parentId: Long? = null,
+    /** False in backups made before sub-categories existed, which don't say where a category is. */
+    val placeKnown: Boolean = true,
 )
 
 data class BackupDocument(

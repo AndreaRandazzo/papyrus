@@ -68,4 +68,38 @@ class RestoreCategoriesTest {
         assertEquals(3, ids.size)
         assertEquals(listOf(null, null, null), inserted.map { it.parentId })
     }
+
+    @Test
+    fun oldBackupsFindCategoriesMovedSince() {
+        val old = BackupFormat.parse(
+            """{"format":1,"categories":[{"id":1,"name":"Fineco"},{"id":2,"name":"Carte"}],"documents":[]}""",
+        ).categories
+        val here = listOf(
+            Category(1, "Banca"), Category(2, "Fineco", parentId = 1),
+            // Two "Carte": no way to know which, so it gets its own.
+            Category(3, "Carte", parentId = 1), Category(4, "Carte", parentId = 2),
+        )
+        assertEquals(mapOf(1L to 2L, 2L to 101L), restore(old, here))
+    }
+
+    @Test
+    fun newBackupsNeverGuessThePlace() {
+        val saved = listOf(Category(1, "Casa"), Category(2, "Assicurazione", parentId = 1))
+        val here = listOf(Category(1, "Casa"), Category(2, "Auto"), Category(3, "Assicurazione", parentId = 2))
+        val ids = restore(BackupFormat.parse(BackupFormat.toJson(saved, emptyList(), 0)).categories, here)
+        assertEquals(mapOf(1L to 1L, 2L to 101L), ids)
+    }
+
+    @Test
+    fun versionsWithoutSubCategoriesDontMixSameNames() {
+        // They read only "name", and join equal ones.
+        val saved = listOf(
+            Category(1, "Banca A"), Category(2, "Carte", parentId = 1), Category(3, "Banca B"), Category(4, "Carte", parentId = 3),
+        )
+        val json = org.json.JSONObject(BackupFormat.toJson(saved, emptyList(), 0)).getJSONArray("categories")
+        assertEquals(
+            listOf("Banca A", "Banca A › Carte", "Banca B", "Banca B › Carte"),
+            (0 until json.length()).map { json.getJSONObject(it).getString("name") },
+        )
+    }
 }

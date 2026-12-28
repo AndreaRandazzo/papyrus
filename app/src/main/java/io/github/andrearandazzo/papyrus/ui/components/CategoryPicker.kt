@@ -208,16 +208,20 @@ fun CategoryPickerSheet(
 
     val rows = remember(tree, expanded, onAdd == null) {
         buildList {
-            fun addLevel(parentId: Long?, depth: Int) {
-                for (category in tree.childrenOf(parentId)) {
-                    add(PickerRow.Item(category, depth))
-                    if (category.id in expanded) {
-                        addLevel(category.id, depth + 1)
-                        if (onAdd != null) add(PickerRow.AddHere(category, depth + 1))
-                    }
+            // Open categories whose contents are being listed, each closed by its "New category here".
+            val open = ArrayDeque<Pair<Category, Int>>()
+            fun closeDownTo(depth: Int) {
+                while (open.isNotEmpty() && open.last().second >= depth) {
+                    val (parent, parentDepth) = open.removeLast()
+                    if (onAdd != null) add(PickerRow.AddHere(parent, parentDepth + 1))
                 }
             }
-            addLevel(null, 0)
+            for ((category, depth) in tree.visible(expanded)) {
+                closeDownTo(depth)
+                add(PickerRow.Item(category, depth))
+                if (category.id in expanded) open += category to depth
+            }
+            closeDownTo(0)
         }
     }
     val found = remember(tree, query) {

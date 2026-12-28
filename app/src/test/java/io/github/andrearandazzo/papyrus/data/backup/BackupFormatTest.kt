@@ -72,7 +72,7 @@ class BackupFormatTest {
     @Test
     fun readsBackupsMadeBeforeIcons() {
         val old = """{"format":1,"categories":[{"id":1,"name":"Car"}],"documents":[]}"""
-        assertEquals(listOf(BackupCategory(1, "Car", null, "car")), BackupFormat.parse(old).categories)
+        assertEquals(listOf(BackupCategory(1, "Car", null, "car", placeKnown = false)), BackupFormat.parse(old).categories)
     }
 
     @Test

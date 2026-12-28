@@ -134,4 +134,23 @@ class CategoryTreeTest {
         assertEquals(emptyList<Category>(), change.updated)
         assertEquals(mapOf<Long, Long?>(3L to 1L, 4L to 2L), change.documentMoves)
     }
+
+    @Test
+    fun twinsFromOlderVersionsStayEditable() {
+        val twins = CategoryTree(listOf(Category(1, "Università"), Category(2, "UNIVERSITÀ"), Category(3, "Casa")))
+        assertTrue(twins.canRename(1, "Università"))
+        assertFalse(twins.canRename(3, "università"))
+        assertFalse(twins.canRename(1, "casa"))
+    }
+
+    @Test
+    fun listsOnlyOpenBranches() {
+        assertEquals(listOf(1L to 0, 5L to 0), tree.visible(emptySet()).map { (c, depth) -> c.id to depth })
+        // Fineco (2) is open too, but it's inside a closed one in the second case.
+        assertEquals(
+            listOf(1L to 0, 2L to 1, 3L to 2, 4L to 1, 5L to 0),
+            tree.visible(setOf(1L, 2L)).map { (c, depth) -> c.id to depth },
+        )
+        assertEquals(listOf(1L to 0, 5L to 0), tree.visible(setOf(2L)).map { (c, depth) -> c.id to depth })
+    }
 }

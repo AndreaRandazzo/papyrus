@@ -443,16 +443,7 @@ private fun FilterRow(
     onOpenFilters: () -> Unit,
 ) {
     val categories = remember(tree, filter.categoryId) {
-        val open = tree.pathOf(filter.categoryId).map { it.id }.toSet()
-        buildList {
-            fun addLevel(parentId: Long?) {
-                for (category in tree.childrenOf(parentId)) {
-                    add(category)
-                    if (category.id in open) addLevel(category.id)
-                }
-            }
-            addLevel(null)
-        }
+        tree.visible(expanded = tree.pathOf(filter.categoryId).map { it.id }.toSet()).map { (category, _) -> category }
     }
     LazyRow(
         contentPadding = PaddingValues(horizontal = 16.dp, vertical = 4.dp),

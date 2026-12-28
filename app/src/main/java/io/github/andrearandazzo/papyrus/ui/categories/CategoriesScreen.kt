@@ -81,7 +81,7 @@ fun CategoriesScreen(
     var dialog by remember { mutableStateOf<CategoryDialog?>(null) }
     var expanded by rememberSaveable { mutableStateOf(emptyList<Long>()) }
     val scope = rememberCoroutineScope()
-    val rows = remember(tree, expanded) { visibleRows(tree, expanded.toSet()) }
+    val rows = remember(tree, expanded) { tree.visible(expanded.toSet()) }
 
     Scaffold(
         topBar = {
@@ -198,17 +198,6 @@ fun CategoriesScreen(
             onDismiss = { dialog = null },
         )
     }
-}
-
-/** The tree as lines with their depth, showing only what's in [expanded] categories. */
-private fun visibleRows(tree: CategoryTree, expanded: Set<Long>): List<Pair<Category, Int>> = buildList {
-    fun addLevel(parentId: Long?, depth: Int) {
-        for (category in tree.childrenOf(parentId)) {
-            add(category to depth)
-            if (category.id in expanded) addLevel(category.id, depth + 1)
-        }
-    }
-    addLevel(null, 0)
 }
 
 /** The arrow only opens the branch; the rest of the row opens the category in the Library. */

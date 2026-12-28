@@ -90,9 +90,10 @@ class HomeViewModel(
         private set
 
     fun showView(view: LibraryView) {
+        // Before the check: Folders may be showing without being the saved choice (see showCategory).
+        preferences.libraryView = view
         if (view == this.view) return
         this.view = view
-        preferences.libraryView = view
         // Folders starts from the folder overview, not inside the category picked as a chip.
         if (view == LibraryView.FOLDERS) filter.update { it.copy(categoryId = null) }
     }
@@ -145,6 +146,8 @@ class HomeViewModel(
         } else {
             found.map { it.id }.toSet() - effective.apply(documents, categories).map { it.id }.toSet()
         }
+        val today = LocalDate.now()
+        val foldersById = Folder.all(documents, tree, today)
         HomeState(
             documents = found,
             snippets = snippets,
@@ -153,9 +156,9 @@ class HomeViewModel(
             categories = categories,
             filter = effective,
             libraryEmpty = documents.isEmpty(),
-            folders = Folder.of(documents, tree, LocalDate.now()),
+            folders = Folder.of(documents, tree, today, foldersById),
             tree = tree,
-            foldersById = Folder.all(documents, tree, LocalDate.now()),
+            foldersById = foldersById,
         )
     }
         .flowOn(Dispatchers.Default)
@@ -196,7 +199,8 @@ class HomeViewModel(
     /** Shows a category from another tab: its folder, without what was being searched before. */
     fun showCategory(id: Long) {
         query = ""
-        showView(LibraryView.FOLDERS)
+        // Not saved: the view the user chose comes back the next time Papyrus starts.
+        view = LibraryView.FOLDERS
         filter.update { DocumentFilter(sort = it.sort, categoryId = id) }
     }
 

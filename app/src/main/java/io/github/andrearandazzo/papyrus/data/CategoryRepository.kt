@@ -30,7 +30,7 @@ class CategoryRepository(private val database: PapyrusDatabase) {
         val tree = tree()
         val current = tree[category.id] ?: return@withTransaction false
         val newName = name.trim()
-        if (tree.findIn(tree.parentIdOf(current.id), newName, except = current.id) != null) return@withTransaction false
+        if (!tree.canRename(current.id, newName)) return@withTransaction false
         val starterKey = current.starterKey.takeIf { newName == current.name }
         dao.update(current.copy(name = newName, icon = icon, starterKey = starterKey))
         true

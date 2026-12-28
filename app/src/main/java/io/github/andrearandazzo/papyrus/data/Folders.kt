@@ -31,8 +31,12 @@ data class Folder(val category: Category?, val documentCount: Int, val urgentCou
         }
 
         /** The top level of the Folders view; "No category" goes last. */
-        fun of(documents: List<Document>, tree: CategoryTree, today: LocalDate): List<Folder> {
-            val all = all(documents, tree, today)
+        fun of(
+            documents: List<Document>,
+            tree: CategoryTree,
+            today: LocalDate,
+            all: Map<Long, Folder> = all(documents, tree, today),
+        ): List<Folder> {
             return tree.childrenOf(null).map { all.getValue(it.id) } + listOfNotNull(uncategorized(documents, today))
         }
     }
