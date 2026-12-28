@@ -1,0 +1,1 @@
+New: categories inside categories, like Bank > Savings, as deep as you need. Import a whole folder at once: its sub-folders become categories, and you review titles and categories before anything is copied. Duplicates are left out and an import can be undone. Fixed: with the app lock on, a dialog or menu left open could stay visible above the lock screen.
