@@ -9,7 +9,7 @@
 <p align="center">
   <img src="fastlane/metadata/android/en-US/images/phoneScreenshots/1_folders.png" width="200" alt="Library, Folders view">
   <img src="fastlane/metadata/android/en-US/images/phoneScreenshots/10_search_inside.png" width="200" alt="Search finds words inside documents">
-  <img src="fastlane/metadata/android/en-US/images/phoneScreenshots/11_text_inside.png" width="200" alt="Text read from a document">
+  <img src="fastlane/metadata/android/en-US/images/phoneScreenshots/13_import_folders.png" width="200" alt="Importing a folder: sub-folders become categories">
   <img src="fastlane/metadata/android/en-US/images/phoneScreenshots/6_dark_grid.png" width="200" alt="Dark theme, grid view">
 </p>
 
@@ -32,7 +32,9 @@ place: ID cards, passports, insurance policies, medical tests, contracts, receip
   Papyrus then offers to delete the originals to free up space)
 - Scan paper documents with the camera into a multi-page PDF, with crop to the paper's corners and rotation
 - Share files to Papyrus from any app
-- Categories with 32 icons to choose from; browse them as folders, or as chips above a list or grid
+- Import a whole folder, or many files at once: sub-folders become categories, titles and categories can be
+  reviewed before copying, duplicates are left out, and an import can be undone
+- Categories inside categories, as deep as you need, with 32 icons to choose from; browse them as folders, or as chips above a list or grid
 - Optional app lock with your fingerprint, face or phone PIN; the recent-apps screen shows a blank card
 - Attachments: several files per document (a contract and its annexes), and replace a document's file with a newer one
 - Notes and expiry dates; the **Expiring** tab shows what has expired or expires within 30 days;

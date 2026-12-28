@@ -1,0 +1,1 @@
+Novità: categorie dentro altre categorie, come Banca > Fineco, a tutti i livelli che vuoi. Importa un'intera cartella: le sottocartelle diventano categorie e controlli titoli e categorie prima della copia. I doppioni sono esclusi e l'importazione si può annullare. Corretto: con il blocco app attivo, una finestra o un menu aperto poteva restare visibile sopra il blocco.

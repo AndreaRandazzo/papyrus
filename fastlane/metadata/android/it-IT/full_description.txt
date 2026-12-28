@@ -7,7 +7,8 @@
 <li>Aggiungi PDF, file Word e foto: vengono copiati in modo sicuro nell'app</li>
 <li>Scansiona documenti cartacei con la fotocamera in un PDF di più pagine, ritagliato sugli angoli del foglio</li>
 <li>Condividi file con Papyrus da qualsiasi app</li>
-<li>Organizza con le categorie, ognuna con la sua icona, e sfogliale come cartelle</li>
+<li>Importa un'intera cartella: le sottocartelle diventano categorie, e prima controlli tutto</li>
+<li>Organizza con categorie e sottocategorie, ognuna con la sua icona, e sfogliale come cartelle</li>
 <li>Blocco app facoltativo con impronta, volto o PIN del telefono</li>
 <li>Allegati: più file insieme, come un contratto e i suoi allegati</li>
 <li>Note e date di scadenza per ogni documento</li>

@@ -7,7 +7,8 @@
 <li>Add PDFs, Word files and photos; they are copied safely into the app</li>
 <li>Scan paper documents with the camera into a multi-page PDF, cropped to the paper's corners</li>
 <li>Share files to Papyrus from any app</li>
-<li>Organize with categories, each with its own icon, and browse them as folders</li>
+<li>Import a whole folder at once: its sub-folders become categories, and you review everything first</li>
+<li>Organize with categories and sub-categories, each with its own icon, and browse them as folders</li>
 <li>Optional app lock with your fingerprint, face or phone PIN</li>
 <li>Attachments: keep several files together, like a contract and its annexes</li>
 <li>Notes and expiry dates for every document</li>
