@@ -1,0 +1,1 @@
+New: folders look like app icons, four per row, with a red badge for documents expired or expiring soon. Search words are highlighted in titles, excerpts and the document's text, which opens at the first match. Add an expiry date to your calendar with one tap, no permission needed. See the progress while Papyrus reads the text of many documents.
