@@ -26,6 +26,11 @@ class CategoryTree(val categories: List<Category>) {
     fun pathOf(id: Long?): List<Category> =
         generateSequence(get(id)) { get(parents[it.id]) }.toList().asReversed()
 
+    /** "Bank › Fineco", or null if there's no such category. */
+    fun pathName(id: Long?): String? = pathOf(id).joinToString(" › ") { it.name }.ifEmpty { null }
+
+    fun pathNames(): Map<Long, String> = categories.associate { it.id to pathName(it.id)!! }
+
     /** [id] and everything below it. */
     fun withDescendants(id: Long): Set<Long> {
         val found = linkedSetOf(id)

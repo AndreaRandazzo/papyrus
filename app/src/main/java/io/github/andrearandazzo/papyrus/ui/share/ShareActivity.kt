@@ -7,7 +7,6 @@ import android.widget.Toast
 import androidx.activity.viewModels
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
@@ -21,7 +20,6 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Button
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.FilterChip
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
@@ -31,6 +29,7 @@ import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.pluralStringResource
@@ -40,11 +39,12 @@ import androidx.compose.ui.unit.dp
 import androidx.core.content.IntentCompat
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import io.github.andrearandazzo.papyrus.R
+import io.github.andrearandazzo.papyrus.data.CategoryTree
 import io.github.andrearandazzo.papyrus.syncStarterCategories
 import io.github.andrearandazzo.papyrus.data.ImportResult
 import io.github.andrearandazzo.papyrus.ui.components.SectionLabel
+import io.github.andrearandazzo.papyrus.ui.components.CategoryField
 import io.github.andrearandazzo.papyrus.ui.components.SymbolIcon
-import io.github.andrearandazzo.papyrus.ui.components.categoryStyle
 import io.github.andrearandazzo.papyrus.ui.theme.PapyrusActivity
 import io.github.andrearandazzo.papyrus.ui.theme.setPapyrusContent
 
@@ -142,29 +142,14 @@ private fun ShareScreen(viewModel: ShareViewModel, onClose: () -> Unit, onDone: 
                 }
             }
 
-            SectionLabel(stringResource(R.string.category), Modifier.padding(top = 20.dp, bottom = 8.dp))
-            FlowRow(
-                horizontalArrangement = Arrangement.spacedBy(8.dp),
-                verticalArrangement = Arrangement.spacedBy(8.dp),
-            ) {
-                FilterChip(
-                    selected = viewModel.categoryId == null,
-                    onClick = { viewModel.categoryId = null },
-                    label = { Text(stringResource(R.string.no_category)) },
-                    modifier = Modifier.height(40.dp),
-                )
-                categories.forEach { category ->
-                    FilterChip(
-                        selected = viewModel.categoryId == category.id,
-                        onClick = { viewModel.categoryId = category.id },
-                        leadingIcon = {
-                            SymbolIcon(categoryStyle(category).icon, contentDescription = null, modifier = Modifier.size(18.dp))
-                        },
-                        label = { Text(category.name) },
-                        modifier = Modifier.height(40.dp),
-                    )
-                }
-            }
+            CategoryField(
+                tree = remember(categories) { CategoryTree(categories) },
+                selectedId = viewModel.categoryId,
+                onSelect = { viewModel.categoryId = it },
+                onAdd = viewModel::addCategory,
+                enabled = !viewModel.saving,
+                modifier = Modifier.padding(top = 20.dp),
+            )
             Spacer(Modifier.height(24.dp))
         }
     }

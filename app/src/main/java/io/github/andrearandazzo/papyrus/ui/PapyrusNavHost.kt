@@ -21,6 +21,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
+import androidx.lifecycle.ViewModelProvider
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import androidx.navigation.NavGraph.Companion.findStartDestination
@@ -37,6 +38,7 @@ import io.github.andrearandazzo.papyrus.ui.detail.DocumentDetailScreen
 import io.github.andrearandazzo.papyrus.ui.expiring.ExpiringScreen
 import io.github.andrearandazzo.papyrus.ui.expiring.ExpiringViewModel
 import io.github.andrearandazzo.papyrus.ui.home.HomeScreen
+import io.github.andrearandazzo.papyrus.ui.home.HomeViewModel
 import io.github.andrearandazzo.papyrus.ui.scan.ScanScreen
 import io.github.andrearandazzo.papyrus.ui.settings.SettingsScreen
 
@@ -113,7 +115,18 @@ fun PapyrusNavHost(documentToOpen: Long? = null, onDocumentOpened: () -> Unit = 
                 ExpiringScreen(onOpenDocument = { id -> navController.navigate(Routes.document(id)) })
             }
         }
-        composable(Tab.CATEGORIES.route) { TabScreen(Tab.CATEGORIES) { CategoriesScreen() } }
+        composable(Tab.CATEGORIES.route) { 
+            TabScreen(Tab.CATEGORIES) {
+                CategoriesScreen(
+                    onOpenCategory = { id ->
+                        // The Library is the start destination, so it's always there underneath.
+                        val library = navController.getBackStackEntry(Tab.LIBRARY.route)
+                        ViewModelProvider(library, HomeViewModel.Factory)[HomeViewModel::class.java].showCategory(id)
+                        navController.switchTo(Tab.LIBRARY)
+                    },
+                )
+            }
+        }
         composable(Tab.BACKUP.route) { TabScreen(Tab.BACKUP) { BackupScreen() } }
         // The bar is for top-level screens only; these have their own back arrow.
         composable(

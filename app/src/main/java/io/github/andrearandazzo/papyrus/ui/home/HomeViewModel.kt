@@ -48,8 +48,11 @@ data class HomeState(
     val filter: DocumentFilter = DocumentFilter(),
     /** True when there are no documents at all, not just none matching the filter. */
     val libraryEmpty: Boolean = true,
-    /** Every category as a folder, for the Folders view. */
+    /** The top level of the Folders view. */
     val folders: List<Folder> = emptyList(),
+    val tree: CategoryTree = CategoryTree(emptyList()),
+    /** Every category as a folder, at any level, by id. */
+    val foldersById: Map<Long, Folder> = emptyMap(),
     /** For results found only by the text inside: the words around the match, by document id. */
     val snippets: Map<Long, String> = emptyMap(),
     /** Results the title, note or category alone wouldn't find: only the text inside matches. */
@@ -58,7 +61,12 @@ data class HomeState(
     val attachmentCounts: Map<Long, Int> = emptyMap(),
 ) {
     /** The folder open in the Folders view, if any. */
-    val openFolder: Folder? get() = filter.categoryId?.let { id -> folders.firstOrNull { it.filterId == id } }
+    val openFolder: Folder?
+        get() = filter.categoryId?.let { id -> foldersById[id] ?: folders.firstOrNull { it.filterId == id } }
+
+    /** The folders directly inside [openFolder]. */
+    val subfolders: List<Folder>
+        get() = openFolder?.category?.let { open -> tree.childrenOf(open.id).mapNotNull { foldersById[it.id] } }.orEmpty()
 }
 
 /** The text inside documents, as read and in the form search compares against, by document id. */
@@ -108,15 +116,18 @@ class HomeViewModel(
         documentRepository.documents,
         categoryRepository.categories,
         filter,
-        snapshotFlow { query },
+        snapshotFlow { query to view },
         contents,
-    ) { documents, categories, filter, query, contents ->
+    ) { documents, categories, filter, (query, view), contents ->
+        val tree = CategoryTree(categories)
         // If the selected category was deleted, fall back to "All".
         val effective = filter.copy(
             query = query,
             categoryId = filter.categoryId?.takeIf { id ->
                 id == DocumentFilter.NO_CATEGORY || categories.any { it.id == id }
             },
+            // An open folder lists its own documents, next to its sub-folders; filters look in those too.
+            includeBelow = view != LibraryView.FOLDERS || filter.categoryId == null || filter.panelFilterCount > 0,
         )
         val found = effective.apply(documents, categories, contents = contents.searchable)
         val searching = effective.query.isNotBlank()
@@ -142,7 +153,9 @@ class HomeViewModel(
             categories = categories,
             filter = effective,
             libraryEmpty = documents.isEmpty(),
-            folders = Folder.of(documents, CategoryTree(categories), LocalDate.now()),
+            folders = Folder.of(documents, tree, LocalDate.now()),
+            tree = tree,
+            foldersById = Folder.all(documents, tree, LocalDate.now()),
         )
     }
         .flowOn(Dispatchers.Default)
@@ -174,8 +187,17 @@ class HomeViewModel(
     }
 
     /** Opens a folder of the Folders view, or goes back to the overview with null. */
-    fun openFolder(folder: Folder?) {
-        filter.update { it.copy(categoryId = folder?.filterId) }
+    fun openFolder(folder: Folder?) = openFolder(folder?.filterId)
+
+    fun openFolder(id: Long?) {
+        filter.update { it.copy(categoryId = id) }
+    }
+
+    /** Shows a category from another tab: its folder, without what was being searched before. */
+    fun showCategory(id: Long) {
+        query = ""
+        showView(LibraryView.FOLDERS)
+        filter.update { DocumentFilter(sort = it.sort, categoryId = id) }
     }
 
     /** Applies a change from the filters panel or the sort menu; the sort order is remembered. */

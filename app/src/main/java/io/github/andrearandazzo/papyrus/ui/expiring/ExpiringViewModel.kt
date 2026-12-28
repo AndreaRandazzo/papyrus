@@ -7,6 +7,7 @@ import androidx.lifecycle.viewmodel.initializer
 import androidx.lifecycle.viewmodel.viewModelFactory
 import io.github.andrearandazzo.papyrus.PapyrusApp
 import io.github.andrearandazzo.papyrus.data.CategoryRepository
+import io.github.andrearandazzo.papyrus.data.CategoryTree
 import io.github.andrearandazzo.papyrus.data.DocumentRepository
 import io.github.andrearandazzo.papyrus.data.ExpiryGroups
 import kotlinx.coroutines.flow.SharingStarted
@@ -24,7 +25,7 @@ data class ExpiringState(
 class ExpiringViewModel(documents: DocumentRepository, categories: CategoryRepository) : ViewModel() {
 
     val state: StateFlow<ExpiringState> = combine(documents.documents, categories.categories) { docs, cats ->
-        ExpiringState(ExpiryGroups.of(docs, LocalDate.now()), cats.associate { it.id to it.name })
+        ExpiringState(ExpiryGroups.of(docs, LocalDate.now()), CategoryTree(cats).pathNames())
     }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), ExpiringState())
 
     companion object {
