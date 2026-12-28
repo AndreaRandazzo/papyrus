@@ -7,6 +7,9 @@ import io.github.andrearandazzo.papyrus.data.DocumentTextDao
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.conflate
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
@@ -24,8 +27,15 @@ class TextReader(
 ) {
     private val extractor = TextExtractor(ocr)
 
+    private val _progress = MutableStateFlow<ReadingProgress?>(null)
+
+    /** For the Library; null when idle or when it's not worth showing. */
+    val progress: StateFlow<ReadingProgress?> = _progress.asStateFlow()
+
     @OptIn(ExperimentalCoroutinesApi::class)
     fun start(scope: CoroutineScope) {
+        // Counted here and not in a screen, so leaving the Library doesn't start the count again.
+        scope.launch { ReadingProgress.of(dao.observeUnreadCount()).collect { _progress.value = it } }
         // One document at a time: recognition is heavy and the phone should stay responsive.
         scope.launch(Dispatchers.Default.limitedParallelism(1)) {
             dao.observeUnread().conflate().collect { first ->

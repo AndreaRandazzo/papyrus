@@ -304,6 +304,7 @@
     <string name="text_inside">Text in the document</string>
     <string name="copy">Copy</string>
     <string name="text_reading">Reading the text…</string>
+    <string name="reading_progress">Reading texts: %1$d of %2$d</string>
     <string name="text_none">No text found in this document.</string>
     <string name="show_all">Show all</string>
     <string name="show_less">Show less</string>

@@ -6,6 +6,7 @@ import android.text.format.Formatter
 import androidx.activity.compose.BackHandler
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -80,6 +81,7 @@ import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.SpanStyle
 import androidx.compose.ui.text.font.FontStyle
@@ -100,6 +102,7 @@ import io.github.andrearandazzo.papyrus.data.ImportResult
 import io.github.andrearandazzo.papyrus.data.LibraryView
 import io.github.andrearandazzo.papyrus.data.SortField
 import io.github.andrearandazzo.papyrus.data.SortOrder
+import io.github.andrearandazzo.papyrus.text.ReadingProgress
 import io.github.andrearandazzo.papyrus.ui.DocumentIntents
 import io.github.andrearandazzo.papyrus.ui.DocumentTile
 import io.github.andrearandazzo.papyrus.ui.components.PaperIllustration
@@ -140,6 +143,7 @@ fun HomeScreen(
 ) {
     val state by viewModel.state.collectAsStateWithLifecycle()
     val importing by viewModel.importing.collectAsStateWithLifecycle()
+    val readingProgress by viewModel.readingProgress.collectAsStateWithLifecycle()
     val snackbarHostState = remember { SnackbarHostState() }
     var showFilters by rememberSaveable { mutableStateOf(false) }
     var showAddMenu by rememberSaveable { mutableStateOf(false) }
@@ -241,6 +245,7 @@ fun HomeScreen(
             // One search field for every view, kept outside the branches below: if each branch had its
             // own, typing the first letter in Folders would swap in a new field and close the keyboard.
             if (openFolder == null) SearchField(viewModel.query, viewModel::search)
+            ReadingProgressBar(readingProgress)
             when {
                 openFolder != null -> {
                     FolderToolbar(
@@ -339,6 +344,32 @@ private fun MenuItem(icon: Int, text: String, enabled: Boolean = true, onClick: 
         onClick = onClick,
         modifier = Modifier.width(240.dp),
     )
+}
+
+/** "Reading texts: 12 of 40" with a thin bar, while documents are read in the background. */
+@Composable
+private fun ReadingProgressBar(progress: ReadingProgress?) {
+    // Keeps the last numbers on screen while the bar slides away.
+    var shown by remember { mutableStateOf(progress) }
+    LaunchedEffect(progress) { if (progress != null) shown = progress }
+    AnimatedVisibility(visible = progress != null) {
+        val (done, total) = progress ?: shown ?: return@AnimatedVisibility
+        Column(
+            verticalArrangement = Arrangement.spacedBy(6.dp),
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(horizontal = 20.dp, vertical = 8.dp)
+                // Read by TalkBack as one item.
+                .semantics(mergeDescendants = true) {},
+        ) {
+            Text(
+                stringResource(R.string.reading_progress, done, total),
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
+            LinearProgressIndicator(progress = { done.toFloat() / total }, modifier = Modifier.fillMaxWidth())
+        }
+    }
 }
 
 @Composable

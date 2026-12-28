@@ -21,6 +21,7 @@ import io.github.andrearandazzo.papyrus.data.Folder
 import io.github.andrearandazzo.papyrus.data.ImportResult
 import io.github.andrearandazzo.papyrus.data.LibraryView
 import io.github.andrearandazzo.papyrus.data.UserPreferences
+import io.github.andrearandazzo.papyrus.text.ReadingProgress
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.flow.Flow
@@ -71,6 +72,8 @@ class HomeViewModel(
     categoryRepository: CategoryRepository,
     private val preferences: UserPreferences,
     documentTexts: DocumentTextDao,
+    /** Documents being read in the background, or null: until they are, searches can miss them. */
+    val readingProgress: StateFlow<ReadingProgress?>,
 ) : ViewModel() {
 
     /** List, grid or folders; remembered across app restarts. */
@@ -221,7 +224,13 @@ class HomeViewModel(
         val Factory = viewModelFactory {
             initializer {
                 val app = this[APPLICATION_KEY] as PapyrusApp
-                HomeViewModel(app.documentRepository, app.categoryRepository, app.preferences, app.documentTexts)
+                HomeViewModel(
+                    app.documentRepository,
+                    app.categoryRepository,
+                    app.preferences,
+                    app.documentTexts,
+                    app.textReader.progress,
+                )
             }
         }
     }

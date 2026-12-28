@@ -322,6 +322,7 @@
     <string name="text_inside">Testo nel documento</string>
     <string name="copy">Copia</string>
     <string name="text_reading">Lettura del testo in corso…</string>
+    <string name="reading_progress">Lettura dei testi: %1$d di %2$d</string>
     <string name="text_none">Nessun testo trovato in questo documento.</string>
     <string name="show_all">Mostra tutto</string>
     <string name="show_less">Mostra meno</string>
