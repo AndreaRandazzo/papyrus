@@ -5,8 +5,12 @@ import androidx.room.Entity
 import androidx.room.Index
 import androidx.room.PrimaryKey
 
-/** A user-defined group of documents, e.g. "Car" or "Health". Names are unique, ignoring case. */
-@Entity(tableName = "categories", indices = [Index(value = ["name"], unique = true)])
+/**
+ * A user-defined group of documents, e.g. "Car" or "Health", which can contain other categories
+ * (see [CategoryTree]). Names are unique within the same parent, ignoring case: [CategoryRepository]
+ * checks it, because SQLite can only ignore the case of plain English letters.
+ */
+@Entity(tableName = "categories", indices = [Index(value = ["parentId"])])
 data class Category(
     @PrimaryKey(autoGenerate = true) val id: Long = 0,
     @ColumnInfo(collate = ColumnInfo.NOCASE) val name: String,
@@ -20,4 +24,6 @@ data class Category(
      * follows the app's language. Cleared when the user renames it.
      */
     val starterKey: String? = null,
+    /** The category this one is in, or null at the top level. */
+    val parentId: Long? = null,
 )

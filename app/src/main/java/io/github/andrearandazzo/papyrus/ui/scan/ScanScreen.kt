@@ -13,7 +13,6 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -29,7 +28,6 @@ import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.FilterChip
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
@@ -69,12 +67,13 @@ import androidx.core.content.FileProvider
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import io.github.andrearandazzo.papyrus.R
+import io.github.andrearandazzo.papyrus.data.CategoryTree
 import io.github.andrearandazzo.papyrus.data.PdfMaker
 import io.github.andrearandazzo.papyrus.data.ScanPage
 import io.github.andrearandazzo.papyrus.ui.components.PaperIllustration
 import io.github.andrearandazzo.papyrus.ui.components.SectionLabel
+import io.github.andrearandazzo.papyrus.ui.components.CategoryField
 import io.github.andrearandazzo.papyrus.ui.components.SymbolIcon
-import io.github.andrearandazzo.papyrus.ui.components.categoryStyle
 import io.github.andrearandazzo.papyrus.ui.formatInstantDate
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
@@ -178,29 +177,13 @@ fun ScanScreen(onClose: () -> Unit, viewModel: ScanViewModel = viewModel(factory
                 )
             }
             item {
-                SectionLabel(stringResource(R.string.category), Modifier.padding(top = 8.dp, bottom = 4.dp))
-                FlowRow(
-                    horizontalArrangement = Arrangement.spacedBy(8.dp),
-                    verticalArrangement = Arrangement.spacedBy(8.dp),
-                ) {
-                    FilterChip(
-                        selected = state.categoryId == null,
-                        onClick = { viewModel.selectCategory(null) },
-                        label = { Text(stringResource(R.string.no_category)) },
-                        modifier = Modifier.height(40.dp),
-                    )
-                    state.categories.forEach { category ->
-                        FilterChip(
-                            selected = state.categoryId == category.id,
-                            onClick = { viewModel.selectCategory(category.id) },
-                            leadingIcon = {
-                                SymbolIcon(categoryStyle(category).icon, contentDescription = null, modifier = Modifier.size(18.dp))
-                            },
-                            label = { Text(category.name) },
-                            modifier = Modifier.height(40.dp),
-                        )
-                    }
-                }
+                CategoryField(
+                    tree = remember(state.categories) { CategoryTree(state.categories) },
+                    selectedId = state.categoryId,
+                    onSelect = viewModel::selectCategory,
+                    onAdd = viewModel::addCategory,
+                    enabled = !state.saving,
+                )
             }
             item {
                 SectionLabel(

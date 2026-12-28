@@ -33,11 +33,7 @@ import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.CircularProgressIndicator
-import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.ExposedDropdownMenuAnchorType
-import androidx.compose.material3.ExposedDropdownMenuBox
-import androidx.compose.material3.ExposedDropdownMenuDefaults
 import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
@@ -79,6 +75,7 @@ import io.github.andrearandazzo.papyrus.PapyrusApp
 import io.github.andrearandazzo.papyrus.R
 import io.github.andrearandazzo.papyrus.data.Attachment
 import io.github.andrearandazzo.papyrus.data.Category
+import io.github.andrearandazzo.papyrus.data.CategoryTree
 import io.github.andrearandazzo.papyrus.data.Document
 import io.github.andrearandazzo.papyrus.data.DocumentFilter
 import io.github.andrearandazzo.papyrus.data.DocumentText
@@ -86,8 +83,9 @@ import io.github.andrearandazzo.papyrus.ui.DocumentIntents
 import io.github.andrearandazzo.papyrus.ui.components.DateField
 import io.github.andrearandazzo.papyrus.ui.components.DocumentPlaceholder
 import io.github.andrearandazzo.papyrus.ui.components.SectionLabel
+import io.github.andrearandazzo.papyrus.ui.components.AddCategory
+import io.github.andrearandazzo.papyrus.ui.components.CategoryField
 import io.github.andrearandazzo.papyrus.ui.components.SymbolIcon
-import io.github.andrearandazzo.papyrus.ui.components.categoryStyle
 import io.github.andrearandazzo.papyrus.ui.formatInstantDate
 import io.github.andrearandazzo.papyrus.ui.highlighted
 import io.github.andrearandazzo.papyrus.ui.home.label
@@ -212,6 +210,7 @@ fun DocumentDetailScreen(
                     form = form,
                     document = document,
                     categories = categories,
+                    onAddCategory = viewModel::addCategory,
                     onEdit = viewModel::edit,
                     onOpen = open,
                     onShare = share,
@@ -347,6 +346,7 @@ private fun DocumentForm(
     form: DocumentForm,
     document: Document,
     categories: List<Category>,
+    onAddCategory: AddCategory,
     onEdit: ((DocumentForm) -> DocumentForm) -> Unit,
     onOpen: () -> Unit,
     onShare: () -> Unit,
@@ -382,10 +382,11 @@ private fun DocumentForm(
             modifier = Modifier.fillMaxWidth(),
         )
 
-        CategoryDropdown(
-            categories = categories,
+        CategoryField(
+            tree = remember(categories) { CategoryTree(categories) },
             selectedId = form.categoryId,
             onSelect = { id -> onEdit { it.copy(categoryId = id) } },
+            onAdd = onAddCategory,
         )
 
         OutlinedTextField(
@@ -540,47 +541,3 @@ private fun TextInside(text: DocumentText?, searchWords: String, scrollToWords: 
 
 /** Lines of a long text shown before "Show all". */
 private const val COLLAPSED_LINES = 12
-
-@OptIn(ExperimentalMaterial3Api::class)
-@Composable
-private fun CategoryDropdown(
-    categories: List<Category>,
-    selectedId: Long?,
-    onSelect: (Long?) -> Unit,
-) {
-    var expanded by remember { mutableStateOf(false) }
-    val noCategory = stringResource(R.string.no_category)
-    val selectedName = categories.find { it.id == selectedId }?.name ?: noCategory
-
-    ExposedDropdownMenuBox(expanded = expanded, onExpandedChange = { expanded = it }) {
-        OutlinedTextField(
-            value = selectedName,
-            onValueChange = {},
-            readOnly = true,
-            label = { Text(stringResource(R.string.category)) },
-            textStyle = MaterialTheme.typography.bodyLarge.copy(fontWeight = FontWeight.Bold),
-            trailingIcon = { ExposedDropdownMenuDefaults.TrailingIcon(expanded) },
-            modifier = Modifier
-                .menuAnchor(ExposedDropdownMenuAnchorType.PrimaryNotEditable)
-                .fillMaxWidth(),
-        )
-        ExposedDropdownMenu(
-            expanded = expanded,
-            onDismissRequest = { expanded = false },
-            shape = MaterialTheme.shapes.medium,
-            containerColor = MaterialTheme.colorScheme.surfaceContainer,
-        ) {
-            DropdownMenuItem(
-                text = { Text(noCategory) },
-                onClick = { onSelect(null); expanded = false },
-            )
-            categories.forEach { category ->
-                DropdownMenuItem(
-                    text = { Text(category.name) },
-                    leadingIcon = { SymbolIcon(categoryStyle(category).icon, contentDescription = null) },
-                    onClick = { onSelect(category.id); expanded = false },
-                )
-            }
-        }
-    }
-}

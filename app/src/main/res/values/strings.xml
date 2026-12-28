@@ -136,7 +136,7 @@
 
     <!-- Categories -->
     <string name="categories">Categories</string>
-    <string name="categories_hint">Use categories to find documents faster.</string>
+    <string name="categories_hint">Use categories to find documents faster. Counts include sub-categories.</string>
     <plurals name="category_document_count">
         <item quantity="one">%d document</item>
         <item quantity="other">%d documents</item>
@@ -183,7 +183,57 @@
     <string name="name">Name</string>
     <string name="category_exists">A category with this name already exists</string>
     <string name="delete_category_title">Delete “%s”?</string>
-    <string name="delete_category_body">Its documents will be kept, without a category.</string>
+    <string name="sub_categories">Sub-categories</string>
+    <string name="documents_section">Documents</string>
+    <string name="in_this_folder">%d in this folder</string>
+    <string name="path_hidden_levels">Show the levels in between</string>
+    <string name="choose_category">Choose category</string>
+    <string name="search_categories">Search categories</string>
+    <string name="no_category_found">No category found</string>
+    <string name="new_category_here">New category here</string>
+    <string name="new_category_in">New category in %s</string>
+    <string name="new_top_category">New top-level category</string>
+    <string name="expand_category">Show what’s in %s</string>
+    <string name="collapse_category">Hide what’s in %s</string>
+    <string name="category_actions">Actions for %s</string>
+    <string name="add_inside">Add inside</string>
+    <string name="edit_name_and_icon">Name and icon</string>
+    <string name="move_to">Move to…</string>
+    <string name="move_to_body">Choose where to put %s. It can’t go inside itself.</string>
+    <string name="top_level">Top level</string>
+    <string name="delete_category">Delete category</string>
+    <string name="delete_category_kept">No document is deleted.</string>
+    <string name="clash_body_delete">Deleting %s moves what’s inside it up, where these names are already used.</string>
+    <string name="clash_body_move">There’s already a category with this name there.</string>
+    <string name="clash_merge">Merge</string>
+    <string name="clash_merge_kept">Keeps the name and icon of the one already there.</string>
+    <string name="clash_new_name">New name</string>
+    <string name="clash_name_taken">That name is already used here</string>
+    <string name="clash_resolve_move">Move</string>
+    <plurals name="clash_title">
+        <item quantity="one">Same name</item>
+        <item quantity="other">Same names</item>
+    </plurals>
+    <plurals name="clash_merged_count">
+        <item quantity="one">Together: %d document</item>
+        <item quantity="other">Together: %d documents</item>
+    </plurals>
+    <plurals name="delete_moves_documents">
+        <item quantity="one">%1$d document moves to %2$s.</item>
+        <item quantity="other">%1$d documents move to %2$s.</item>
+    </plurals>
+    <plurals name="delete_uncategorizes_documents">
+        <item quantity="one">%d document stays, without a category.</item>
+        <item quantity="other">%d documents stay, without a category.</item>
+    </plurals>
+    <plurals name="delete_moves_categories">
+        <item quantity="one">%1$d sub-category moves to %2$s, with everything in it.</item>
+        <item quantity="other">%1$d sub-categories move to %2$s, with everything in them.</item>
+    </plurals>
+    <plurals name="delete_raises_categories">
+        <item quantity="one">%d sub-category moves to the top level, with everything in it.</item>
+        <item quantity="other">%d sub-categories move to the top level, with everything in them.</item>
+    </plurals>
 
     <!-- Backup -->
     <string name="backup_export">Export backup</string>

@@ -1,7 +1,6 @@
 package io.github.andrearandazzo.papyrus.ui.categories
 
-import androidx.compose.foundation.background
-import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
@@ -9,21 +8,20 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
-import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
+import androidx.compose.material3.DropdownMenu
+import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.ExtendedFloatingActionButton
 import androidx.compose.material3.HorizontalDivider
-import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -33,45 +31,57 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.text.input.KeyboardCapitalization
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import io.github.andrearandazzo.papyrus.R
 import io.github.andrearandazzo.papyrus.data.Category
+import io.github.andrearandazzo.papyrus.data.CategoryChange
+import io.github.andrearandazzo.papyrus.data.CategoryTree
+import io.github.andrearandazzo.papyrus.data.Folder
+import io.github.andrearandazzo.papyrus.data.NameClash
+import io.github.andrearandazzo.papyrus.ui.components.CategoryEditDialog
+import io.github.andrearandazzo.papyrus.ui.components.CategoryPickerSheet
+import io.github.andrearandazzo.papyrus.ui.components.CategoryTile
+import io.github.andrearandazzo.papyrus.ui.components.ExpandArrow
 import io.github.andrearandazzo.papyrus.ui.components.SymbolIcon
-import io.github.andrearandazzo.papyrus.ui.components.categoryStyle
-import io.github.andrearandazzo.papyrus.ui.components.CategoryIcon
-import io.github.andrearandazzo.papyrus.ui.components.SectionLabel
-import androidx.compose.foundation.border
-import androidx.compose.foundation.layout.FlowRow
-import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.selection.selectable
-import androidx.compose.foundation.verticalScroll
-import androidx.compose.ui.draw.clip
-import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.semantics.Role
+import io.github.andrearandazzo.papyrus.ui.components.UrgentBadge
+import io.github.andrearandazzo.papyrus.ui.components.styleOf
+import io.github.andrearandazzo.papyrus.ui.components.treeIndent
 import kotlinx.coroutines.launch
 
 /** Which dialog is open, if any. */
 private sealed interface CategoryDialog {
-    data object Add : CategoryDialog
-    data class Rename(val category: Category) : CategoryDialog
+    /** [parent] null means a top-level category. */
+    data class Add(val parent: Category?) : CategoryDialog
+    data class Edit(val category: Category) : CategoryDialog
+    data class Move(val category: Category) : CategoryDialog
     data class Delete(val category: Category) : CategoryDialog
+    /** Deleting or moving [category] needs an answer about [clashes] first. */
+    data class Clash(val category: Category, val clashes: List<NameClash>, val target: Long?, val deleting: Boolean) :
+        CategoryDialog
 }
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-fun CategoriesScreen(viewModel: CategoriesViewModel = viewModel(factory = CategoriesViewModel.Factory)) {
-    val rows by viewModel.categories.collectAsStateWithLifecycle()
+fun CategoriesScreen(
+    /** Shows a category's documents, in the Library. */
+    onOpenCategory: (Long) -> Unit,
+    viewModel: CategoriesViewModel = viewModel(factory = CategoriesViewModel.Factory),
+) {
+    val state by viewModel.state.collectAsStateWithLifecycle()
+    val tree = state.tree
     var dialog by remember { mutableStateOf<CategoryDialog?>(null) }
+    var expanded by rememberSaveable { mutableStateOf(emptyList<Long>()) }
+    val scope = rememberCoroutineScope()
+    val rows = remember(tree, expanded) { tree.visible(expanded.toSet()) }
 
     Scaffold(
         topBar = {
@@ -79,7 +89,7 @@ fun CategoriesScreen(viewModel: CategoriesViewModel = viewModel(factory = Catego
         },
         floatingActionButton = {
             ExtendedFloatingActionButton(
-                onClick = { dialog = CategoryDialog.Add },
+                onClick = { dialog = CategoryDialog.Add(null) },
                 shape = MaterialTheme.shapes.medium,
                 icon = { SymbolIcon(R.drawable.ic_add, contentDescription = null) },
                 text = { Text(stringResource(R.string.add_category_button)) },
@@ -98,11 +108,17 @@ fun CategoriesScreen(viewModel: CategoriesViewModel = viewModel(factory = Catego
                     modifier = Modifier.padding(horizontal = 20.dp, vertical = 8.dp),
                 )
             }
-            items(rows, key = { it.category.id }) { row ->
+            items(rows, key = { (category, _) -> category.id }) { (category, depth) ->
+                val id = category.id
                 CategoryItem(
-                    row = row,
-                    onRename = { dialog = CategoryDialog.Rename(row.category) },
-                    onDelete = { dialog = CategoryDialog.Delete(row.category) },
+                    category = category,
+                    tree = tree,
+                    folder = state.folders[id],
+                    depth = depth,
+                    expanded = id in expanded,
+                    onToggle = { expanded = if (id in expanded) expanded - id else expanded + id },
+                    onOpen = { onOpenCategory(id) },
+                    onAction = { dialog = it },
                 )
                 HorizontalDivider(Modifier.padding(horizontal = 8.dp), color = MaterialTheme.colorScheme.outlineVariant)
             }
@@ -111,15 +127,21 @@ fun CategoriesScreen(viewModel: CategoriesViewModel = viewModel(factory = Catego
 
     when (val current = dialog) {
         null -> Unit
-        CategoryDialog.Add -> CategoryEditDialog(
-            title = stringResource(R.string.add_category),
+        is CategoryDialog.Add -> CategoryEditDialog(
+            title = current.parent?.let { stringResource(R.string.new_category_in, it.name) }
+                ?: stringResource(R.string.add_category),
             confirmLabel = stringResource(R.string.add),
             initialName = "",
             initialIcon = null,
-            onSave = viewModel::add,
+            onSave = { name, icon ->
+                viewModel.add(name, icon, current.parent?.id).also { added ->
+                    // Show the new one.
+                    if (added) current.parent?.let { expanded = (expanded + it.id).distinct() }
+                }
+            },
             onDismiss = { dialog = null },
         )
-        is CategoryDialog.Rename -> CategoryEditDialog(
+        is CategoryDialog.Edit -> CategoryEditDialog(
             title = stringResource(R.string.edit_category),
             confirmLabel = stringResource(R.string.save),
             initialName = current.category.name,
@@ -127,151 +149,154 @@ fun CategoriesScreen(viewModel: CategoriesViewModel = viewModel(factory = Catego
             onSave = { name, icon -> viewModel.update(current.category, name, icon) },
             onDismiss = { dialog = null },
         )
-        is CategoryDialog.Delete -> AlertDialog(
-            onDismissRequest = { dialog = null },
-            icon = { SymbolIcon(R.drawable.ic_delete, contentDescription = null) },
-            title = { Text(stringResource(R.string.delete_category_title, current.category.name)) },
-            text = { Text(stringResource(R.string.delete_category_body)) },
-            confirmButton = {
-                Button(onClick = {
-                    viewModel.delete(current.category)
+        is CategoryDialog.Move -> CategoryPickerSheet(
+            tree = tree,
+            selectedId = tree.parentIdOf(current.category.id),
+            title = stringResource(R.string.move_to),
+            body = stringResource(R.string.move_to_body, current.category.name),
+            noneLabel = stringResource(R.string.top_level),
+            disabledIds = tree.withDescendants(current.category.id),
+            onSelect = { target ->
+                val clashes = CategoryChange.clashesOnMove(tree, current.category.id, target)
+                if (clashes.isEmpty()) {
+                    scope.launch { viewModel.move(current.category.id, target, emptyMap()) }
+                    if (target != null) expanded = (expanded + target).distinct()
                     dialog = null
-                }) { Text(stringResource(R.string.delete)) }
+                } else {
+                    dialog = CategoryDialog.Clash(current.category, clashes, target, deleting = false)
+                }
             },
-            dismissButton = {
-                TextButton(onClick = { dialog = null }) { Text(stringResource(android.R.string.cancel)) }
+            onDismiss = { dialog = null },
+        )
+        is CategoryDialog.Delete -> DeleteDialog(
+            category = current.category,
+            tree = tree,
+            directCount = state.directCounts[current.category.id] ?: 0,
+            onConfirm = {
+                val id = current.category.id
+                val clashes = CategoryChange.clashesOnDelete(tree, id)
+                if (clashes.isEmpty()) {
+                    scope.launch { viewModel.delete(id, emptyMap()) }
+                    dialog = null
+                } else {
+                    dialog = CategoryDialog.Clash(current.category, clashes, tree.parentIdOf(id), deleting = true)
+                }
             },
+            onDismiss = { dialog = null },
+        )
+        is CategoryDialog.Clash -> NameClashDialog(
+            category = current.category,
+            clashes = current.clashes,
+            target = current.target,
+            deleting = current.deleting,
+            tree = tree,
+            documentCount = { state.folders[it]?.documentCount ?: 0 },
+            onConfirm = { choices ->
+                val id = current.category.id
+                if (current.deleting) viewModel.delete(id, choices) else viewModel.move(id, current.target, choices)
+            },
+            onDismiss = { dialog = null },
         )
     }
 }
 
+/** The arrow only opens the branch; the rest of the row opens the category in the Library. */
 @Composable
-private fun CategoryItem(row: CategoryRow, onRename: () -> Unit, onDelete: () -> Unit) {
-    val style = categoryStyle(row.category)
+private fun CategoryItem(
+    category: Category,
+    tree: CategoryTree,
+    folder: Folder?,
+    depth: Int,
+    expanded: Boolean,
+    onToggle: () -> Unit,
+    onOpen: () -> Unit,
+    onAction: (CategoryDialog) -> Unit,
+) {
+    var showMenu by remember { mutableStateOf(false) }
+    // People without sub-categories get the plain list they had, with no room left for arrows.
+    val hasTree = tree.childrenOf(null).size < tree.categories.size
     Row(
         verticalAlignment = Alignment.CenterVertically,
         modifier = Modifier
             .fillMaxWidth()
-            .padding(start = 20.dp, end = 8.dp, top = 12.dp, bottom = 12.dp),
+            .clickable(onClick = onOpen)
+            .padding(start = if (hasTree) treeIndent(depth) else 20.dp, end = 4.dp, top = 10.dp, bottom = 10.dp),
     ) {
-        Box(
-            Modifier
-                .size(44.dp)
-                .background(style.tint.copy(alpha = 0.3f), MaterialTheme.shapes.small),
-            contentAlignment = Alignment.Center,
-        ) {
-            Icon(painterResource(style.icon), contentDescription = null, modifier = Modifier.size(22.dp))
+        if (hasTree) ExpandArrow(category.name, expanded, visible = tree.childrenOf(category.id).isNotEmpty(), onToggle)
+        Box {
+            CategoryTile(tree.styleOf(category), size = 44)
+            if (folder != null && folder.urgentCount > 0) {
+                UrgentBadge(folder.urgentCount, Modifier.align(Alignment.TopEnd).offset(x = 8.dp, y = (-6).dp))
+            }
         }
         Spacer(Modifier.width(16.dp))
         Column(Modifier.weight(1f)) {
-            Text(row.category.name, style = MaterialTheme.typography.titleMedium)
+            Text(category.name, style = MaterialTheme.typography.titleMedium, maxLines = 2, overflow = TextOverflow.Ellipsis)
+            val count = folder?.documentCount ?: 0
             Text(
-                pluralStringResource(R.plurals.category_document_count, row.documentCount, row.documentCount),
+                pluralStringResource(R.plurals.category_document_count, count, count),
                 style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
         }
-        IconButton(onClick = onRename) {
-            SymbolIcon(R.drawable.ic_edit, contentDescription = stringResource(R.string.rename))
-        }
-        IconButton(onClick = onDelete) {
-            SymbolIcon(R.drawable.ic_delete, contentDescription = stringResource(R.string.delete))
+        Box {
+            IconButton(onClick = { showMenu = true }) {
+                SymbolIcon(R.drawable.ic_more_vert, contentDescription = stringResource(R.string.category_actions, category.name))
+            }
+            DropdownMenu(
+                expanded = showMenu,
+                onDismissRequest = { showMenu = false },
+                shape = MaterialTheme.shapes.medium,
+                containerColor = MaterialTheme.colorScheme.surfaceContainer,
+            ) {
+                @Composable
+                fun action(icon: Int, label: Int, dialog: CategoryDialog) = DropdownMenuItem(
+                    text = { Text(stringResource(label)) },
+                    leadingIcon = { SymbolIcon(icon, contentDescription = null) },
+                    onClick = { showMenu = false; onAction(dialog) },
+                )
+                action(R.drawable.ic_add, R.string.add_inside, CategoryDialog.Add(category))
+                action(R.drawable.ic_edit, R.string.edit_name_and_icon, CategoryDialog.Edit(category))
+                action(R.drawable.ic_folder_open, R.string.move_to, CategoryDialog.Move(category))
+                action(R.drawable.ic_delete, R.string.delete, CategoryDialog.Delete(category))
+            }
         }
     }
 }
 
-/**
- * Asks for a category name and icon; stays open with an error if the name is taken.
- * Until the user taps an icon, the one suggested by the name is shown and nothing is saved,
- * so the category keeps following its name.
- */
+/** Says where everything in the category goes: nothing is lost. */
 @Composable
-private fun CategoryEditDialog(
-    title: String,
-    confirmLabel: String,
-    initialName: String,
-    initialIcon: String?,
-    onSave: suspend (name: String, icon: String?) -> Boolean,
+private fun DeleteDialog(
+    category: Category,
+    tree: CategoryTree,
+    /** Documents directly in it; those in its sub-categories stay where they are. */
+    directCount: Int,
+    onConfirm: () -> Unit,
     onDismiss: () -> Unit,
 ) {
-    var name by remember { mutableStateOf(initialName) }
-    var picked by remember { mutableStateOf(CategoryIcon.fromKey(initialIcon)) }
-    var nameTaken by remember { mutableStateOf(false) }
-    val scope = rememberCoroutineScope()
-    val shown = picked ?: CategoryIcon.suggestedFor(name)
-    val preview = categoryStyle(name, picked?.key)
-
+    val parent = tree[tree.parentIdOf(category.id)]
+    val children = tree.childrenOf(category.id).size
+    val sentences = buildList {
+        if (directCount > 0) {
+            add(
+                if (parent != null) pluralStringResource(R.plurals.delete_moves_documents, directCount, directCount, parent.name)
+                else pluralStringResource(R.plurals.delete_uncategorizes_documents, directCount, directCount),
+            )
+        }
+        if (children > 0) {
+            add(
+                if (parent != null) pluralStringResource(R.plurals.delete_moves_categories, children, children, parent.name)
+                else pluralStringResource(R.plurals.delete_raises_categories, children, children),
+            )
+        }
+        add(stringResource(R.string.delete_category_kept))
+    }
     AlertDialog(
         onDismissRequest = onDismiss,
-        icon = {
-            Box(
-                Modifier.size(48.dp).background(preview.tint.copy(alpha = 0.3f), MaterialTheme.shapes.small),
-                contentAlignment = Alignment.Center,
-            ) {
-                Icon(painterResource(preview.icon), contentDescription = null)
-            }
-        },
-        title = { Text(title, modifier = Modifier.fillMaxWidth()) },
-        text = {
-            Column(
-                verticalArrangement = Arrangement.spacedBy(12.dp),
-                modifier = Modifier.verticalScroll(rememberScrollState()),
-            ) {
-                Text(stringResource(R.string.category_name_hint))
-                OutlinedTextField(
-                    value = name,
-                    onValueChange = { name = it; nameTaken = false },
-                    label = { Text(stringResource(R.string.name)) },
-                    isError = nameTaken,
-                    supportingText = if (nameTaken) ({ Text(stringResource(R.string.category_exists)) }) else null,
-                    singleLine = true,
-                    textStyle = MaterialTheme.typography.bodyLarge.copy(fontWeight = FontWeight.Bold),
-                    keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.Sentences),
-                )
-                SectionLabel(stringResource(R.string.category_icon))
-                IconPicker(selected = shown, onSelect = { picked = it })
-            }
-        },
-        confirmButton = {
-            Button(
-                enabled = name.isNotBlank(),
-                onClick = {
-                    scope.launch {
-                        if (onSave(name, picked?.key)) onDismiss() else nameTaken = true
-                    }
-                },
-            ) { Text(confirmLabel) }
-        },
-        dismissButton = {
-            TextButton(onClick = onDismiss) { Text(stringResource(android.R.string.cancel)) }
-        },
+        icon = { SymbolIcon(R.drawable.ic_delete, contentDescription = null) },
+        title = { Text(stringResource(R.string.delete_category_title, category.name)) },
+        text = { Text(sentences.joinToString("\n")) },
+        confirmButton = { Button(onClick = onConfirm) { Text(stringResource(R.string.delete_category)) } },
+        dismissButton = { TextButton(onClick = onDismiss) { Text(stringResource(android.R.string.cancel)) } },
     )
-}
-
-@Composable
-private fun IconPicker(selected: CategoryIcon?, onSelect: (CategoryIcon) -> Unit) {
-    FlowRow(
-        horizontalArrangement = Arrangement.spacedBy(6.dp),
-        verticalArrangement = Arrangement.spacedBy(6.dp),
-    ) {
-        CategoryIcon.entries.forEach { icon ->
-            val isSelected = icon == selected
-            val shape = MaterialTheme.shapes.small
-            Box(
-                contentAlignment = Alignment.Center,
-                modifier = Modifier
-                    .size(48.dp)
-                    .clip(shape)
-                    .background(if (isSelected) icon.tint.copy(alpha = 0.35f) else Color.Transparent)
-                    .border(
-                        width = if (isSelected) 2.dp else 1.dp,
-                        color = if (isSelected) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.outlineVariant,
-                        shape = shape,
-                    )
-                    .selectable(selected = isSelected, role = Role.RadioButton, onClick = { onSelect(icon) }),
-            ) {
-                Icon(painterResource(icon.drawable), contentDescription = stringResource(icon.label))
-            }
-        }
-    }
 }

@@ -5,6 +5,7 @@ import androidx.annotation.StringRes
 import androidx.compose.ui.graphics.Color
 import io.github.andrearandazzo.papyrus.R
 import io.github.andrearandazzo.papyrus.data.Category
+import io.github.andrearandazzo.papyrus.data.CategoryTree
 import java.text.Normalizer
 import kotlin.math.absoluteValue
 
@@ -107,6 +108,10 @@ enum class CategoryIcon(
  * that stays the same for that name.
  */
 fun categoryStyle(category: Category): CategoryStyle = categoryStyle(category.name, category.icon)
+
+/** In a tree, a sub-category has its own icon in the color of the top-level category it's in. */
+fun CategoryTree.styleOf(category: Category): CategoryStyle =
+    categoryStyle(category).copy(tint = categoryStyle(pathOf(category.id).firstOrNull() ?: category).tint)
 
 fun categoryStyle(name: String, iconKey: String?): CategoryStyle {
     val icon = CategoryIcon.fromKey(iconKey) ?: CategoryIcon.suggestedFor(name)

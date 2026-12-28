@@ -50,7 +50,7 @@ class ScanViewModel(
     app: Application,
     private val saved: SavedStateHandle,
     private val documents: DocumentRepository,
-    categories: CategoryRepository,
+    private val categoryRepository: CategoryRepository,
 ) : ViewModel() {
 
     private val sessionDir = File(
@@ -89,11 +89,15 @@ class ScanViewModel(
         },
         title,
         categoryId,
-        categories.categories,
+        categoryRepository.categories,
         combine(saving, cropIndex, ::Pair),
     ) { pages, title, categoryId, categories, (saving, cropIndex) ->
         ScanState(pages, title, categoryId, categories, saving, cropIndex?.takeIf { it in pages.indices })
     }.stateIn(viewModelScope, SharingStarted.Eagerly, ScanState())
+
+    /** See [CategoryRepository.add]. */
+    suspend fun addCategory(name: String, icon: String?, parentId: Long?): Long? =
+        categoryRepository.add(name, icon, parentId)
 
     /** Whether the camera was opened automatically once; true after the first page request. */
     var autoStarted: Boolean

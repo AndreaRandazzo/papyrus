@@ -24,11 +24,15 @@ import kotlinx.coroutines.launch
 class ShareViewModel(
     private val uris: List<Uri>,
     private val documents: DocumentRepository,
-    categoryRepository: CategoryRepository,
+    private val categoryRepository: CategoryRepository,
 ) : ViewModel() {
 
     val categories: StateFlow<List<Category>> = categoryRepository.categories
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), emptyList())
+
+    /** See [CategoryRepository.add]. */
+    suspend fun addCategory(name: String, icon: String?, parentId: Long?): Long? =
+        categoryRepository.add(name, icon, parentId)
 
     /** Names of the shared files, filled in once read; null while loading. */
     var fileNames by mutableStateOf<List<String>?>(null)

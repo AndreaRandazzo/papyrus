@@ -27,6 +27,7 @@ import kotlinx.coroutines.launch
 class PapyrusApp : Application() {
     private val database by lazy {
         Room.databaseBuilder(this, PapyrusDatabase::class.java, "papyrus.db")
+            .addMigrations(PapyrusDatabase.ADD_CATEGORY_PARENT)
             .addCallback(seedStarterCategories)
             .build()
     }
@@ -34,7 +35,7 @@ class PapyrusApp : Application() {
     val documentRepository by lazy {
         DocumentRepository(this, database.documentDao(), database.attachmentDao(), database.documentTextDao())
     }
-    val categoryRepository by lazy { CategoryRepository(database.categoryDao()) }
+    val categoryRepository by lazy { CategoryRepository(database) }
     val thumbnails by lazy { ThumbnailLoader(documentRepository) }
     val backupManager by lazy { BackupManager(this, database, documentRepository) }
     val preferences by lazy { UserPreferences(this) }

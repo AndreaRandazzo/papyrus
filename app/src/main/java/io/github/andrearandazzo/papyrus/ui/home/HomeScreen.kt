@@ -95,6 +95,7 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import io.github.andrearandazzo.papyrus.R
 import io.github.andrearandazzo.papyrus.data.Category
+import io.github.andrearandazzo.papyrus.data.CategoryTree
 import io.github.andrearandazzo.papyrus.data.Document
 import io.github.andrearandazzo.papyrus.data.DocumentFilter
 import io.github.andrearandazzo.papyrus.data.DocumentKind
@@ -165,9 +166,11 @@ fun HomeScreen(
     val addDocuments = { showAddMenu = true }
 
     val inFolders = viewModel.view == LibraryView.FOLDERS
-    // Inside a folder of the Folders view; back returns to the folder overview.
+    // Inside a folder of the Folders view.
     val openFolder = if (inFolders) state.openFolder else null
-    BackHandler(enabled = openFolder != null) { viewModel.openFolder(null) }
+    // Up one level at a time: from Bank › Fineco to Bank, then to the overview.
+    val closeFolder = { viewModel.openFolder(openFolder?.category?.let { state.tree.parentIdOf(it.id) }) }
+    BackHandler(enabled = openFolder != null) { closeFolder() }
 
     val actions = DocumentActions(
         open = { document ->
@@ -213,7 +216,7 @@ fun HomeScreen(
     Scaffold(
         topBar = {
             if (openFolder != null) {
-                FolderTopBar(openFolder, onBack = { viewModel.openFolder(null) })
+                FolderTopBar(openFolder, state.tree, onBack = closeFolder)
             } else {
                 TopAppBar(
                     title = { Text(stringResource(R.string.app_name), style = MaterialTheme.typography.titleLarge) },
@@ -248,20 +251,44 @@ fun HomeScreen(
             ReadingProgressBar(readingProgress)
             when {
                 openFolder != null -> {
-                    FolderToolbar(
-                        filterCount = state.filter.panelFilterCount,
-                        sort = state.filter.sort,
-                        onOpenFilters = { showFilters = true },
-                        onSort = { order -> viewModel.updateFilter { it.copy(sort = order) } },
-                    )
-                    Documents(state, grid = false, actions, emptyCategory = openFolder.documentCount == 0)
+                    val path = state.tree.pathOf(openFolder.category?.id)
+                    // Filters show matching documents from every level, instead of the sub-folders.
+                    val subfolders = if (state.filter.panelFilterCount == 0) state.subfolders else emptyList()
+                    if (path.size > 1 || state.subfolders.isNotEmpty()) FolderPath(path, onOpen = viewModel::openFolder)
+                    val toolbar = @Composable {
+                        FolderToolbar(
+                            filterCount = state.filter.panelFilterCount,
+                            sort = state.filter.sort,
+                            onOpenFilters = { showFilters = true },
+                            onSort = { order -> viewModel.updateFilter { it.copy(sort = order) } },
+                        )
+                    }
+                    if (subfolders.isEmpty()) {
+                        toolbar()
+                        Documents(state, grid = false, actions, emptyCategory = openFolder.documentCount == 0)
+                    } else {
+                        // Each folder starts from the top.
+                        key(openFolder.filterId) {
+                            Documents(state, grid = false, actions, emptyCategory = false) {
+                                SubfolderTiles(subfolders, state.tree, onOpen = viewModel::openFolder)
+                                if (state.documents.isNotEmpty()) {
+                                    SectionRow(
+                                        stringResource(R.string.documents_section),
+                                        stringResource(R.string.in_this_folder, state.documents.size),
+                                        Modifier.padding(start = 12.dp, end = 12.dp, top = 16.dp),
+                                    )
+                                    toolbar()
+                                }
+                            }
+                        }
+                    }
                 }
                 // The folder overview; typing a search shows matching documents from every folder.
-                inFolders && viewModel.query.isBlank() -> FolderGrid(state.folders, onOpen = viewModel::openFolder)
+                inFolders && viewModel.query.isBlank() -> FolderGrid(state.folders, state.tree, onOpen = viewModel::openFolder)
                 else -> {
                     if (!inFolders) {
                         FilterRow(
-                            categories = state.categories,
+                            tree = state.tree,
                             filter = state.filter,
                             onSelectCategory = viewModel::selectCategory,
                             onOpenFilters = { showFilters = true },
@@ -404,14 +431,20 @@ private fun SearchField(query: String, onQueryChange: (String) -> Unit) {
     )
 }
 
-/** "Filters" chip with a count of active filters, then "All" and one chip per category. */
+/**
+ * "Filters" chip with a count of active filters, then "All" and one chip per top-level category.
+ * What's in the selected category follows it, so sub-categories are one tap away.
+ */
 @Composable
 private fun FilterRow(
-    categories: List<Category>,
+    tree: CategoryTree,
     filter: DocumentFilter,
     onSelectCategory: (Category?) -> Unit,
     onOpenFilters: () -> Unit,
 ) {
+    val categories = remember(tree, filter.categoryId) {
+        tree.visible(expanded = tree.pathOf(filter.categoryId).map { it.id }.toSet()).map { (category, _) -> category }
+    }
     LazyRow(
         contentPadding = PaddingValues(horizontal = 16.dp, vertical = 4.dp),
         horizontalArrangement = Arrangement.spacedBy(8.dp),
@@ -474,16 +507,26 @@ private fun CategoryChip(label: String, icon: Int?, selected: Boolean, onClick: 
  * only a category (or folder) is selected and it has nothing yet, so the button adds documents.
  */
 @Composable
-private fun Documents(state: HomeState, grid: Boolean, actions: DocumentActions, emptyCategory: Boolean) {
+private fun Documents(
+    state: HomeState,
+    grid: Boolean,
+    actions: DocumentActions,
+    emptyCategory: Boolean,
+    /** Shown above the list and scrolling with it, also when there are no documents. */
+    header: (@Composable () -> Unit)? = null,
+) {
     when {
-        state.documents.isNotEmpty() -> {
-            val categoryNames = remember(state.categories) { state.categories.associate { it.id to it.name } }
+        state.documents.isNotEmpty() || header != null -> {
+            // In an open folder every document is in that same category: no need to repeat it.
+            val categoryNames = remember(state.tree, state.filter.includeBelow) {
+                if (state.filter.includeBelow) state.tree.pathNames() else emptyMap()
+            }
             // A new sort order starts again from the top instead of following the visible item.
             key(state.filter.sort) {
                 if (grid) {
                     DocumentGrid(state.documents, categoryNames, state.snippets, state.filter.query, state.attachmentCounts, actions)
                 } else {
-                    DocumentList(state.documents, categoryNames, state.snippets, state.filter.query, state.attachmentCounts, actions)
+                    DocumentList(state.documents, categoryNames, state.snippets, state.filter.query, state.attachmentCounts, actions, header)
                 }
             }
         }
@@ -584,9 +627,11 @@ private fun DocumentList(
     query: String,
     attachmentCounts: Map<Long, Int>,
     actions: DocumentActions,
+    header: (@Composable () -> Unit)? = null,
 ) {
     // Bottom padding keeps the last row clear of the "+" button.
     LazyColumn(contentPadding = PaddingValues(bottom = 96.dp)) {
+        if (header != null) item(key = "header") { Column { header() } }
         items(documents, key = { it.id }) { document ->
             Row(
                 verticalAlignment = Alignment.CenterVertically,

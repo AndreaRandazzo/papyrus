@@ -50,7 +50,7 @@ data class DocumentForm(
 class DocumentDetailViewModel(
     savedStateHandle: SavedStateHandle,
     private val documentRepository: DocumentRepository,
-    categoryRepository: CategoryRepository,
+    private val categoryRepository: CategoryRepository,
     documentTexts: DocumentTextDao,
 ) : ViewModel() {
 
@@ -119,6 +119,10 @@ class DocumentDetailViewModel(
 
     val categories: StateFlow<List<Category>> = categoryRepository.categories
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), emptyList())
+
+    /** See [CategoryRepository.add]. */
+    suspend fun addCategory(name: String, icon: String?, parentId: Long?): Long? =
+        categoryRepository.add(name, icon, parentId)
 
     /** The document as loaded; null while loading or if it no longer exists. */
     var document by mutableStateOf<Document?>(null)
