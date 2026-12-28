@@ -80,6 +80,8 @@ import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.AnnotatedString
+import androidx.compose.ui.text.SpanStyle
 import androidx.compose.ui.text.font.FontStyle
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.ImeAction
@@ -108,6 +110,7 @@ import io.github.andrearandazzo.papyrus.ui.components.categoryStyle
 import io.github.andrearandazzo.papyrus.ui.daysUntil
 import io.github.andrearandazzo.papyrus.ui.expiryText
 import io.github.andrearandazzo.papyrus.ui.formatInstantDate
+import io.github.andrearandazzo.papyrus.ui.highlighted
 import java.time.LocalDate
 import kotlinx.coroutines.launch
 
@@ -124,7 +127,11 @@ private class DocumentActions(
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun HomeScreen(
-    onOpenDocument: (Long) -> Unit,
+    /**
+     * With the search words to highlight in the document's text, and whether to open it scrolled to
+     * them: only when nothing but the text matched, else the user was likely after the document itself.
+     */
+    onOpenDocument: (id: Long, searchWords: String, scrollToWords: Boolean) -> Unit,
     onOpenBackup: () -> Unit,
     onOpenSettings: () -> Unit,
     /** Opens the scanner; new scans go into the given category. */
@@ -168,7 +175,7 @@ fun HomeScreen(
         share = { document ->
             scope.launch { DocumentIntents.share(context, viewModel.fileForOtherApps(document), document.mimeType) }
         },
-        edit = { onOpenDocument(it.id) },
+        edit = { onOpenDocument(it.id, state.filter.query, it.id in state.foundInside) },
         delete = { pendingDelete = it },
         add = addDocuments,
         clearFilters = viewModel::clearFilters,
@@ -443,9 +450,9 @@ private fun Documents(state: HomeState, grid: Boolean, actions: DocumentActions,
             // A new sort order starts again from the top instead of following the visible item.
             key(state.filter.sort) {
                 if (grid) {
-                    DocumentGrid(state.documents, categoryNames, state.snippets, state.attachmentCounts, actions)
+                    DocumentGrid(state.documents, categoryNames, state.snippets, state.filter.query, state.attachmentCounts, actions)
                 } else {
-                    DocumentList(state.documents, categoryNames, state.snippets, state.attachmentCounts, actions)
+                    DocumentList(state.documents, categoryNames, state.snippets, state.filter.query, state.attachmentCounts, actions)
                 }
             }
         }
@@ -543,6 +550,7 @@ private fun DocumentList(
     documents: List<Document>,
     categoryNames: Map<Long, String>,
     snippets: Map<Long, String>,
+    query: String,
     attachmentCounts: Map<Long, Int>,
     actions: DocumentActions,
 ) {
@@ -559,7 +567,7 @@ private fun DocumentList(
                 DocumentTile(document, Modifier.size(width = 64.dp, height = 76.dp))
                 Spacer(Modifier.width(16.dp))
                 Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
-                    DocumentText(document, categoryNames[document.categoryId], snippets[document.id], attachmentCounts[document.id] ?: 0)
+                    DocumentText(document, query, categoryNames[document.categoryId], highlightedSnippet(snippets[document.id], query), attachmentCounts[document.id] ?: 0)
                 }
                 DocumentMenu(document, actions)
             }
@@ -573,6 +581,7 @@ private fun DocumentGrid(
     documents: List<Document>,
     categoryNames: Map<Long, String>,
     snippets: Map<Long, String>,
+    query: String,
     attachmentCounts: Map<Long, Int>,
     actions: DocumentActions,
 ) {
@@ -593,7 +602,7 @@ private fun DocumentGrid(
                 // Inset so text near the bottom corners isn't clipped by the card's rounded shape.
                 Row(verticalAlignment = Alignment.Top, modifier = Modifier.padding(start = 6.dp, bottom = 8.dp)) {
                     Column(Modifier.weight(1f).padding(top = 8.dp), verticalArrangement = Arrangement.spacedBy(2.dp)) {
-                        DocumentText(document, categoryNames[document.categoryId], snippets[document.id], attachmentCounts[document.id] ?: 0, compact = true)
+                        DocumentText(document, query, categoryNames[document.categoryId], highlightedSnippet(snippets[document.id], query), attachmentCounts[document.id] ?: 0, compact = true)
                     }
                     DocumentMenu(document, actions)
                 }
@@ -602,15 +611,38 @@ private fun DocumentGrid(
     }
 }
 
+/** The words around a match, with the search words in bold. */
+@Composable
+private fun highlightedSnippet(snippet: String?, query: String): AnnotatedString? = remember(snippet, query) {
+    snippet?.let { highlighted(it, DocumentFilter.matches(it, query), SpanStyle(fontWeight = FontWeight.Black)) }
+}
+
+/** The title with the search words marked. It's already bold, so they get a background instead. */
+@Composable
+private fun highlightedTitle(title: String, query: String): AnnotatedString {
+    val style = SpanStyle(
+        color = MaterialTheme.colorScheme.onPrimaryContainer,
+        background = MaterialTheme.colorScheme.primaryContainer,
+    )
+    return remember(title, query, style) { highlighted(title, DocumentFilter.matches(title, query), style) }
+}
+
 /**
  * Title, "Identity · PDF · 2.4 MB · 8 Mar 2024", the expiry if set, and for a search found inside
  * the document, the words around the match.
  */
 @Composable
-private fun DocumentText(document: Document, categoryName: String?, snippet: String?, attachments: Int, compact: Boolean = false) {
+private fun DocumentText(
+    document: Document,
+    query: String,
+    categoryName: String?,
+    snippet: AnnotatedString?,
+    attachments: Int,
+    compact: Boolean = false,
+) {
     val context = LocalContext.current
     Text(
-        document.title,
+        highlightedTitle(document.title, query),
         style = MaterialTheme.typography.titleMedium,
         maxLines = 2,
         overflow = TextOverflow.Ellipsis,

@@ -56,6 +56,12 @@ class DocumentDetailViewModel(
 
     private val documentId: Long = checkNotNull(savedStateHandle["documentId"])
 
+    /** The Library search this document was opened from, or "" when opened any other way. */
+    val searchWords: String = savedStateHandle["searchWords"] ?: ""
+
+    /** Open scrolled to [searchWords]: only the document's text matched the search. */
+    val scrollToWords: Boolean = savedStateHandle["scrollToWords"] ?: false
+
     /** The document's extra files, oldest first. */
     val attachments: StateFlow<List<Attachment>> = documentRepository.observeAttachments(documentId)
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), emptyList())

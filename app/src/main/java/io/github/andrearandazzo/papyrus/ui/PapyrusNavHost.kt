@@ -1,5 +1,6 @@
 package io.github.andrearandazzo.papyrus.ui
 
+import android.net.Uri
 import androidx.annotation.DrawableRes
 import androidx.annotation.StringRes
 import androidx.compose.foundation.layout.Box
@@ -41,8 +42,14 @@ import io.github.andrearandazzo.papyrus.ui.settings.SettingsScreen
 
 private object Routes {
     const val DOCUMENT_ID = "documentId"
-    const val DOCUMENT = "document/{$DOCUMENT_ID}"
-    fun document(id: Long) = "document/$id"
+    /** Read by DocumentDetailViewModel: search words to show in the document's text, if any. */
+    const val SEARCH_WORDS = "searchWords"
+    /** Read by DocumentDetailViewModel: whether to open scrolled to those words. */
+    const val SCROLL_TO_WORDS = "scrollToWords"
+    const val DOCUMENT =
+        "document/{$DOCUMENT_ID}?$SEARCH_WORDS={$SEARCH_WORDS}&$SCROLL_TO_WORDS={$SCROLL_TO_WORDS}"
+    fun document(id: Long, searchWords: String = "", scrollToWords: Boolean = false) =
+        "document/$id?$SEARCH_WORDS=${Uri.encode(searchWords)}&$SCROLL_TO_WORDS=$scrollToWords"
     const val SETTINGS = "settings"
     /** Read by ScanViewModel: the category a new scan starts in, or -1 for none. */
     const val SCAN_CATEGORY = "folderCategory"
@@ -94,7 +101,7 @@ fun PapyrusNavHost(documentToOpen: Long? = null, onDocumentOpened: () -> Unit = 
         composable(Tab.LIBRARY.route) {
             TabScreen(Tab.LIBRARY) {
                 HomeScreen(
-                    onOpenDocument = { id -> navController.navigate(Routes.document(id)) },
+                    onOpenDocument = { id, words, scroll -> navController.navigate(Routes.document(id, words, scroll)) },
                     onOpenBackup = { navController.switchTo(Tab.BACKUP) },
                     onOpenSettings = { navController.navigate(Routes.SETTINGS) },
                     onScan = { categoryId -> navController.navigate(Routes.scan(categoryId)) },
@@ -118,7 +125,11 @@ fun PapyrusNavHost(documentToOpen: Long? = null, onDocumentOpened: () -> Unit = 
         composable(Routes.SETTINGS) { Screen { SettingsScreen(onBack = { navController.popBackStack() }) } }
         composable(
             Routes.DOCUMENT,
-            arguments = listOf(navArgument(Routes.DOCUMENT_ID) { type = NavType.LongType }),
+            arguments = listOf(
+                navArgument(Routes.DOCUMENT_ID) { type = NavType.LongType },
+                navArgument(Routes.SEARCH_WORDS) { type = NavType.StringType; defaultValue = "" },
+                navArgument(Routes.SCROLL_TO_WORDS) { type = NavType.BoolType; defaultValue = false },
+            ),
         ) {
             Screen { DocumentDetailScreen(onBack = { navController.popBackStack() }) }
         }
